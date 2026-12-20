@@ -21,15 +21,17 @@ function renderWatchlist(items){
 function renderWallet(){
  const b=state.account_balance||{};
  const rate=num(b.usdt_inr);
- const pair=(v)=>b.available&&v!=null?fmt(v,8)+" USDT / "+(rate>0?"₹"+fmt(num(v)*rate,2):"INR rate unavailable"):"—";
+ const ok=b.available===true;
+ const pair=(v)=>ok&&v!=null?fmt(v,8)+" USDT / "+(rate>0?"₹"+fmt(num(v)*rate,2):"INR rate unavailable"):"UNAVAILABLE";
+ set("walletApiStatus",ok?(b.status||"CONNECTED"):(b.status||"UNAVAILABLE — API did not confirm balance"));
  set("walletTotal",pair(b.total_usdt));
  set("walletFree",pair(b.free_usdt));
  set("walletLocked",pair(b.locked_usdt));
- set("walletUpdated",dt(b.updated_at));
+ set("walletUpdated",ok?dt(b.updated_at):"—");
  const assets=Array.isArray(b.assets)?b.assets:[];
- const assetText=assets.length?assets.map(x=>esc(x.asset)+"  Free: "+fmt(x.free,8)+"  Locked: "+fmt(x.locked,8)).join(" · "):"No non-zero asset details returned.";
+ const assetText=ok?(assets.length?assets.map(x=>esc(x.asset)+"  Free: "+fmt(x.free,8)+"  Locked: "+fmt(x.locked,8)).join(" · "):"No non-zero Spot assets — account API confirmed empty."):"Unavailable — Spot account API did not return verified asset data.";
  set("walletAssets",assetText);
- set("walletNotice",b.available?"Binance Spot account connected (read-only). Orders are disabled. INR values use the indicative P2P rate.":(b.error||"Wallet balance unavailable. Check API key permissions and latest bot log."));
+ set("walletNotice",ok?"Binance Spot account connected (read-only). If the confirmed balance is zero, the dashboard will show 0 USDT / ₹0. INR values use the indicative P2P rate.":"Spot balance is NOT confirmed. This is not the same as a zero balance. "+(b.error||"Waiting for a successful Binance account API response.")); 
 }
 function render(){const w=state.watchlist||{};const all=w.all||[];set("mode","MARKET DATA ONLY");set("botStatus",state.bot_status||"WAITING");set("scanCount",state.scan_count??all.length??"—");set("btc",state.btc_market||"—");set("lastUpdate",dt(state.last_update));set("lastUpdate2",dt(state.last_update));set("sessionStart",dt(state.session_started));set("sessionEnd",dt(state.session_ended));set("sessionStatus",state.session_ended?"FINISHED":state.session_started?"RUNNING":"WAITING");set("executionStatus","DISABLED — "+num(state.orders_submitted)+" ORDERS");set("lastError",state.last_error||"None");renderWallet();set("position","Market test only — no positions are opened.");renderWatchlist(all);$("tradeRows").innerHTML='<tr><td colspan="9">No trades — market-only test.</td></tr>'}
 async function refresh(){await refreshFX();try{const r=await fetch(DATA_URL+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("State HTTP "+r.status);state=await r.json();await refreshPrices();render()}catch(e){set("botStatus","DATA CONNECTION ERROR");set("lastError",e.message)}}
