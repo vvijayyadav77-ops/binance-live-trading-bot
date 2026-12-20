@@ -1,7 +1,10 @@
 {
+  "mode": "BINANCE_SPOT_LIVE_LOCKED",
   "positions": [],
   "cooldowns": {},
   "trades": [],
-  "mode": "BINANCE_SPOT_TESTNET_ONLY",
-  "starting_mode": "TESTNET"
+  "watchlist": {"bullish": [], "bearish": []},
+  "session_started": null,
+  "session_ended": null,
+  "last_update": null
 }
