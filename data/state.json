@@ -1,6 +1,6 @@
 {
   "mode": "MARKET_DATA_ONLY",
-  "bot_status": "MARKET DATA CONNECTED",
+  "bot_status": "RUNNING",
   "execution_enabled": false,
   "orders_submitted": 0,
   "positions": [],
@@ -761,7 +761,7 @@
     ],
     "updated_at": "2026-12-20T17:25:16.279505+00:00"
   },
-  "session_started": "2026-12-20T17:14:31.217338+00:00",
+  "session_started": "2026-12-20T17:28:32.474247+00:00",
   "session_ended": null,
   "last_update": "2026-12-20T17:25:16.279659+00:00",
   "scan_count": 100,
