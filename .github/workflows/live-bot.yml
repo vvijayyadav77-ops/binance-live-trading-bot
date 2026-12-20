@@ -1,4 +1,4 @@
-name: Binance Constitution Bot — MARKET TEST ONLY
+name: Binance Constitution Bot — ED25519 ACCOUNT TEST (NO ORDERS)
 on:
   workflow_dispatch:
 permissions:
@@ -34,7 +34,7 @@ jobs:
           MAX_COINS: "100"
           CHECK_INTERVAL: "15"
           BINANCE_API_KEY: ${{ secrets.BINANCE_API_KEY }}
-          BINANCE_API_SECRET: ${{ secrets.BINANCE_API_SECRET }}
+          BINANCE_PRIVATE_KEY: ${{ secrets.BINANCE_PRIVATE_KEY }}
         run: python -u bot.py
       - name: Publish dashboard state
         if: always()
