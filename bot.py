@@ -10,7 +10,8 @@ from decimal import Decimal, ROUND_DOWN
 ROOT = Path(__file__).resolve().parent
 STATE_FILE = ROOT / "data" / "state.json"
 STOP_FILE = ROOT / "STOP"
-BASE_URL = "https://api.binance.com"
+PUBLIC_BASE_URL = "https://data-api.binance.vision"
+PRIVATE_BASE_URL = "https://api.binance.com"
 P2P_URL = "https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search"
 
 KEY = os.getenv("BINANCE_API_KEY", "")
@@ -95,8 +96,7 @@ def http_json(url, timeout=20, payload=None, headers=None):
         body = exc.read().decode(errors="replace")[:500]
         if exc.code == 451:
             raise RestrictedLocationError(
-                "Binance HTTP 451: this runner location is not eligible. "
-                "Stopping without VPN/proxy bypass."
+                f"HTTP 451 from {urllib.parse.urlsplit(url).netloc}{urllib.parse.urlsplit(url).path}: Binance rejected this runner location. Stopping without VPN/proxy bypass."
             ) from exc
         raise BinanceError(f"HTTP {exc.code}: {body}") from exc
 
@@ -117,7 +117,8 @@ def request(path, params=None, signed=False, method="GET"):
         headers["X-MBX-APIKEY"] = KEY
     else:
         query = urllib.parse.urlencode(p)
-    url = BASE_URL + path + (("?" + query) if query else "")
+    base_url = PRIVATE_BASE_URL if signed else PUBLIC_BASE_URL
+    url = base_url + path + (("?" + query) if query else "")
     data = b"" if signed and method in ("POST", "PUT", "DELETE") else None
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
@@ -678,7 +679,7 @@ def run_session():
             state["btc_market"] = "BEARISH" if bearish else "NOT_BEARISH"
             state["market"] = {
                 "source": "Binance Spot Public Market Data",
-                "base_url": BASE_URL, "btc_market": state["btc_market"],
+                "base_url": PUBLIC_BASE_URL, "account_api_base_url": PRIVATE_BASE_URL, "btc_market": state["btc_market"],
                 "btc_indicators": btc_info, "usdt_inr": fiat,
                 "inr_conversion_status": fiat.get("status"),
                 "inr_conversion_source": fiat.get("source"),
