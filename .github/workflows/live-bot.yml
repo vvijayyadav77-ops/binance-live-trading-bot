@@ -33,6 +33,8 @@ jobs:
           SESSION_HOURS: "5.7"
           MAX_COINS: "100"
           CHECK_INTERVAL: "15"
+          BINANCE_API_KEY: ${{ secrets.BINANCE_API_KEY }}
+          BINANCE_API_SECRET: ${{ secrets.BINANCE_API_SECRET }}
         run: python -u bot.py
       - name: Publish dashboard state
         if: always()
