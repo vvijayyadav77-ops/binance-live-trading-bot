@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """PUBLIC MARKET-DATA TEST ONLY. No API keys, account endpoints, or orders."""
-import json, time, urllib.parse, urllib.request, urllib.error
+import json, time, subprocess, urllib.parse, urllib.request, urllib.error
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -104,6 +104,14 @@ def save(data):
     tmp.write_text(json.dumps(data, indent=2))
     tmp.replace(STATE)
 
+def publish_snapshot():
+    # Publish dashboard data periodically; never includes secrets or account data.
+    subprocess.run(["git", "add", "data/state.json"], check=False)
+    changed = subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode != 0
+    if changed:
+        subprocess.run(["git", "commit", "-m", "Update market data dashboard"], check=False)
+        subprocess.run(["git", "push"], check=False)
+
 def main():
     start = time.time()
     end = start + SESSION_HOURS*3600
@@ -112,6 +120,7 @@ def main():
         "cooldowns":{},"watchlist":{"bullish":[],"bearish":[]},
         "session_started":stamp(),"session_ended":None,"last_update":stamp()}
     save(state)
+    last_publish = 0
     print("MARKET DATA ONLY — REAL TRADING DISABLED — NO API KEY USED")
     while time.time() < end:
         try:
@@ -135,6 +144,9 @@ def main():
                     "btc_market":"BULLISH" if btc and btc["ema9"]>btc["ema21"] else "BEARISH" if btc else "DATA UNAVAILABLE",
                     "updated_at":stamp()},"last_update":stamp(),"last_error":None})
             save(state)
+            if time.time() - last_publish >= 300:
+                publish_snapshot()
+                last_publish = time.time()
             print(stamp(),"scanned",len(results),"bullish",len(bulls),"bearish",len(bears),"ORDERS=0")
         except Exception as exc:
             state.update({"bot_status":"MARKET DATA ERROR","last_error":str(exc)[:300],"last_update":stamp()})
@@ -145,6 +157,7 @@ def main():
         time.sleep(SCAN_SECONDS)
     state.update({"bot_status":"MARKET DATA SESSION FINISHED","session_ended":stamp(),"last_update":stamp()})
     save(state)
+    publish_snapshot()
     print("Market-data session ended. Orders submitted: 0")
 
 if __name__ == "__main__":
