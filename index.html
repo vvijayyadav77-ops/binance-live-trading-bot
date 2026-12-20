@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Binance Spot Testnet Dashboard</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div><p class="eyebrow">BINANCE SPOT · LONG ONLY</p><h1>Momentum Trading Dashboard</h1><p class="sub">TESTNET MODE — NO REAL MONEY</p></div><div class="status"><span class="dot"></span><span id="connection">Connecting…</span></div></header>
+<main>
+<div class="banner">TESTNET ONLY <span>Orders shown here are simulated on Binance Spot Testnet.</span></div>
+<section class="cards">
+<article class="card"><label>Account mode</label><strong id="mode">TESTNET</strong></article>
+<article class="card"><label>Open positions</label><strong id="open-count">—</strong></article>
+<article class="card"><label>Realised P&amp;L (USDT)</label><strong id="realised">—</strong></article>
+<article class="card"><label>Tracked trades</label><strong id="trade-count">—</strong></article>
+</section>
+<section class="panel"><div class="panel-head"><h2>Open position</h2><span id="position-state" class="pill">No open trade</span></div>
+<div id="position" class="empty">No open position currently.</div></section>
+<section class="panel"><div class="panel-head"><h2>Recent trade history</h2><span class="muted">Latest 20</span></div>
+<div class="table-wrap"><table><thead><tr><th>Time</th><th>Symbol</th><th>Side</th><th>Price</th><th>Quantity</th><th>Reason</th></tr></thead><tbody id="trades"><tr><td colspan="6" class="empty">Waiting for bot data…</td></tr></tbody></table></div></section>
+<section class="panel"><div class="panel-head"><h2>Cooldown watch</h2><span class="muted">3-hour stop-loss lock</span></div><div id="cooldowns" class="empty">No active cooldowns.</div></section>
+<footer>Last dashboard refresh: <span id="updated">—</span> · Auto-refresh every 10 seconds</footer>
+</main><script src="dashboard.js"></script></body></html>
