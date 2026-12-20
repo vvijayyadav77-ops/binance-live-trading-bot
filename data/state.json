@@ -1,6 +1,6 @@
 {
   "mode": "MARKET_DATA_ONLY",
-  "bot_status": "SESSION_COMPLETED",
+  "bot_status": "RUNNING",
   "execution_enabled": false,
   "orders_submitted": 0,
   "positions": [],
@@ -761,8 +761,8 @@
     ],
     "updated_at": "2026-12-20T23:10:57.674430+00:00"
   },
-  "session_started": "2026-12-20T17:28:32.474247+00:00",
-  "session_ended": "2026-12-20T23:10:58.675908+00:00",
+  "session_started": "2026-12-20T23:16:34.397819+00:00",
+  "session_ended": null,
   "last_update": "2026-12-20T23:10:58.675935+00:00",
   "scan_count": 100,
   "btc_market": "BEARISH",
