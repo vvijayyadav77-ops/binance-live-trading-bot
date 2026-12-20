@@ -30,7 +30,7 @@
       <div><label>Market Data Errors</label><b id="lastError">None</b></div>
       <div><label>Data Refresh</label><b>Every 60 seconds</b></div>
     </div>
-    <p class="notice">This dashboard is in market-data-only mode. It uses public Binance Spot market endpoints and a public USD/INR mid-market reference. It does not read account balances, use API keys, place orders, or enable trading.</p>
+    <p class="notice">Market scanning uses public Binance Spot data. Wallet balance is fetched separately from the signed Binance Spot account endpoint using your GitHub Actions API secrets. The wallet request is read-only; real orders remain disabled.</p>
   </section>
   <section class="panel">
     <h2>Binance Spot Wallet Balance</h2>
@@ -39,6 +39,7 @@
       <div><label>Available Balance</label><b id="walletFree">—</b></div>
       <div><label>Locked Balance</label><b id="walletLocked">—</b></div>
       <div><label>Balance Updated</label><b id="walletUpdated">—</b></div>
+      <div class="wide"><label>Non-zero Spot Assets</label><b id="walletAssets">Waiting for wallet data…</b></div>
     </div>
     <p class="notice" id="walletNotice">Read-only account balance. No orders will be placed.</p>
   </section>
