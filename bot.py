@@ -122,12 +122,16 @@ def analyse(symbol):
     e9, e21 = ema(closes,9), ema(closes,21)
     rv, mh = rsi(closes), macd_hist(closes)
     avgvol = sum(vols[-21:-1])/20
-    ok = (e9[-1] > e21[-1] and e21[-1] > e21[-2] and rv is not None
-          and 52 <= rv <= 70 and mh is not None and mh > 0
-          and vols[-1] > avgvol)
+    bullish = (e9[-1] > e21[-1] and e21[-1] > e21[-2] and rv is not None
+               and 52 <= rv <= 70 and mh is not None and mh > 0 and vols[-1] > avgvol)
+    bearish = (e9[-1] < e21[-1] and e21[-1] < e21[-2] and rv is not None
+               and rv < 48 and mh is not None and mh < 0)
     spread = (e9[-1]/e21[-1]-1)*100 if e21[-1] else 0
-    score = max(0,spread)*10 + min(vols[-1]/avgvol if avgvol else 0,5)*2 + max(0,1-abs((rv or 60)-60)/20)
-    return {"symbol":symbol,"eligible":ok,"score":score,"price":closes[-1]}
+    volume_score = min(vols[-1]/avgvol if avgvol else 0,5)*2
+    score = abs(spread)*10 + volume_score + max(0,1-abs((rv or 50)-50)/20)
+    return {"symbol":symbol,"eligible":bullish,"bullish":bullish,"bearish":bearish,
+            "score":score,"price":closes[-1],"rsi":round(rv,2) if rv is not None else None,
+            "change_pct":round(spread,3)}
 
 def btc_bearish():
     rows = get_closed_klines("BTCUSDT")
@@ -258,6 +262,8 @@ def main():
             bearish=btc_bearish()
             if not state["positions"] and not bearish:
                 candidates=[]
+                bullish_watch=[]
+                bearish_watch=[]
                 for sym in tradable_symbols():
                     expiry=state["cooldowns"].get(sym)
                     if expiry:
@@ -268,9 +274,17 @@ def main():
                             state["cooldowns"].pop(sym,None)
                     try:
                         a=analyse(sym)
-                        if a and a["eligible"]: candidates.append(a)
+                        if a:
+                            if a["bullish"]: bullish_watch.append(a)
+                            if a["bearish"]: bearish_watch.append(a)
+                            if a["eligible"]: candidates.append(a)
                     except Exception as exc:
                         print("SCAN",sym,str(exc)[:160])
+                bullish_watch.sort(key=lambda x:x["score"],reverse=True)
+                bearish_watch.sort(key=lambda x:x["score"],reverse=True)
+                state["watchlist"]={"bullish":bullish_watch[:5],"bearish":bearish_watch[:5],
+                                    "updated_at":iso(),"timeframe":INTERVAL}
+                save_state(state)
                 if candidates:
                     candidates.sort(key=lambda x:x["score"],reverse=True)
                     chosen=candidates[0]
