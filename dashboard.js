@@ -26,7 +26,10 @@ function renderWallet(){
  set("walletFree",pair(b.free_usdt));
  set("walletLocked",pair(b.locked_usdt));
  set("walletUpdated",dt(b.updated_at));
- set("walletNotice",b.available?"Connected to Binance Spot wallet using read-only account permission. Trading is disabled; no orders are placed.":(b.error||"Wallet balance unavailable."));
+ const assets=Array.isArray(b.assets)?b.assets:[];
+ const assetText=assets.length?assets.map(x=>esc(x.asset)+"  Free: "+fmt(x.free,8)+"  Locked: "+fmt(x.locked,8)).join(" · "):"No non-zero asset details returned.";
+ set("walletAssets",assetText);
+ set("walletNotice",b.available?"Binance Spot account connected (read-only). Orders are disabled. INR values use the indicative P2P rate.":(b.error||"Wallet balance unavailable. Check API key permissions and latest bot log."));
 }
 function render(){const w=state.watchlist||{};const all=w.all||[];set("mode","MARKET DATA ONLY");set("botStatus",state.bot_status||"WAITING");set("scanCount",state.scan_count??all.length??"—");set("btc",state.btc_market||"—");set("lastUpdate",dt(state.last_update));set("lastUpdate2",dt(state.last_update));set("sessionStart",dt(state.session_started));set("sessionEnd",dt(state.session_ended));set("sessionStatus",state.session_ended?"FINISHED":state.session_started?"RUNNING":"WAITING");set("executionStatus","DISABLED — "+num(state.orders_submitted)+" ORDERS");set("lastError",state.last_error||"None");renderWallet();set("position","Market test only — no positions are opened.");renderWatchlist(all);$("tradeRows").innerHTML='<tr><td colspan="9">No trades — market-only test.</td></tr>'}
 async function refresh(){await refreshFX();try{const r=await fetch(DATA_URL+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("State HTTP "+r.status);state=await r.json();await refreshPrices();render()}catch(e){set("botStatus","DATA CONNECTION ERROR");set("lastError",e.message)}}
