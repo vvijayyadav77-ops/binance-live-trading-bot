@@ -1,37 +1,45 @@
-name: Binance Market Data Test (NO TRADING)
+name: Binance Constitution Bot — MARKET TEST ONLY
 on:
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: binance-market-data-test
+  group: binance-live-bot
   cancel-in-progress: false
 jobs:
-  market-test:
+  bot:
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Verify market monitor syntax
-        run: python -m py_compile market_test.py
-      - name: Configure dashboard publisher
+      - name: Verify bot syntax
+        run: python -m py_compile bot.py
+      - name: Configure Git
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      - name: Run public Binance market-data test only
+      - name: Run same strategy in public market-data-only mode
         env:
+          MARKET_DATA_ONLY: "true"
+          LIVE_TRADING_ENABLED: "false"
           SESSION_HOURS: "5.7"
-        run: python -u market_test.py
-      - name: Publish dashboard snapshot
+          MAX_COINS: "100"
+          CHECK_INTERVAL: "15"
+        run: python -u bot.py
+      - name: Publish dashboard state
         if: always()
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/state.json
-          git diff --cached --quiet || git commit -m "Update market data dashboard"
-          git push
+          if ! git diff --cached --quiet; then
+            git commit -m "Update Binance strategy market data"
+          fi
+          git pull --rebase --autostash origin main
+          git push origin HEAD:main
