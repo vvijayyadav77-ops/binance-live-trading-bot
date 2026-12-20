@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Binance Spot LONG-only bot. Paper Constitution V1.1 rules, live execution gated OFF by default."""
-import os, sys, time, json, hmac, hashlib, math, urllib.parse, urllib.request, urllib.error, traceback
+import os, sys, time, json, base64, math, urllib.parse, urllib.request, urllib.error, traceback
+from cryptography.hazmat.primitives.serialization import load_pem_private_key
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
@@ -13,7 +14,15 @@ BASE_URL = "https://api.binance.com"
 P2P_URL = "https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search"
 
 KEY = os.getenv("BINANCE_API_KEY", "")
-SECRET = os.getenv("BINANCE_API_SECRET", "")
+PRIVATE_KEY_PEM = os.getenv("BINANCE_PRIVATE_KEY", "").replace("\\n", "\n")
+PRIVATE_KEY = None
+if PRIVATE_KEY_PEM.strip():
+    try:
+        PRIVATE_KEY = load_pem_private_key(PRIVATE_KEY_PEM.encode("utf-8"), password=None)
+    except Exception as exc:
+        raise RuntimeError("BINANCE_PRIVATE_KEY is not a valid unencrypted PEM private key.") from exc
+    if PRIVATE_KEY.__class__.__name__ != "Ed25519PrivateKey":
+        raise RuntimeError("BINANCE_PRIVATE_KEY must be an Ed25519 private key.")
 LIVE_ENABLED = os.getenv("LIVE_TRADING_ENABLED", "false").lower() == "true"
 LIVE_ACK = os.getenv("LIVE_TRADING_ACK", "")
 MARKET_DATA_ONLY = os.getenv("MARKET_DATA_ONLY", "true").lower() == "true"
@@ -95,13 +104,16 @@ def request(path, params=None, signed=False, method="GET"):
     p = dict(params or {})
     headers = {"User-Agent": "BinanceConstitutionLiveBot/1.1"}
     if signed:
-        if not KEY or not SECRET:
-            raise BinanceError("Missing BINANCE_API_KEY / BINANCE_API_SECRET.")
+        if not KEY or PRIVATE_KEY is None:
+            raise BinanceError("Missing BINANCE_API_KEY / BINANCE_PRIVATE_KEY (Ed25519).")
         p["timestamp"] = int(time.time() * 1000)
         p["recvWindow"] = 5000
         query = urllib.parse.urlencode(p)
-        signature = hmac.new(SECRET.encode(), query.encode(), hashlib.sha256).hexdigest()
-        query += "&signature=" + signature
+        try:
+            signature = base64.b64encode(PRIVATE_KEY.sign(query.encode("ascii"))).decode("ascii")
+        except Exception as exc:
+            raise BinanceError("Ed25519 request signing failed.") from exc
+        query += "&signature=" + urllib.parse.quote(signature, safe="")
         headers["X-MBX-APIKEY"] = KEY
     else:
         query = urllib.parse.urlencode(p)
@@ -369,13 +381,13 @@ def account_balances():
 
 def read_only_wallet_snapshot(fiat):
     """Read Binance Spot wallet balances only; never places or modifies orders."""
-    if not KEY or not SECRET:
+    if not KEY or PRIVATE_KEY is None:
         return {
             "available": False, "status": "API_KEYS_NOT_CONFIGURED",
             "total_usdt": None, "free_usdt": None, "locked_usdt": None,
             "usdt_inr": safe_float(fiat.get("mid")) if fiat.get("available") else None,
             "total_inr": None, "free_inr": None, "locked_inr": None,
-            "updated_at": iso(), "error": "Add BINANCE_API_KEY and BINANCE_API_SECRET GitHub Actions secrets."
+            "updated_at": iso(), "error": "Add BINANCE_API_KEY and BINANCE_PRIVATE_KEY GitHub Actions secrets."
         }
     try:
         data = private("/api/v3/account", {"omitZeroBalances": "true"})
@@ -586,8 +598,8 @@ def run_session():
     if not LIVE_ENABLED and not MARKET_DATA_ONLY:
         raise BinanceError("Execution remains locked. Set MARKET_DATA_ONLY=true for safe public-data testing.")
     if LIVE_ENABLED:
-        if not KEY or not SECRET:
-            raise BinanceError("Missing production Binance API secrets.")
+        if not KEY or PRIVATE_KEY is None:
+            raise BinanceError("Missing production Binance Ed25519 API secrets.")
         if os.getenv("EMERGENCY_STOP", "false").lower() == "true" or STOP_FILE.exists():
             raise BinanceError("Emergency stop active; refusing to start.")
         # Validate production API access only after the explicit live-mode gate.
