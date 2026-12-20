@@ -33,6 +33,16 @@
     <p class="notice">This dashboard is in market-data-only mode. It uses public Binance Spot market endpoints and a public USD/INR mid-market reference. It does not read account balances, use API keys, place orders, or enable trading.</p>
   </section>
   <section class="panel">
+    <h2>Binance Spot Wallet Balance</h2>
+    <div class="grid info">
+      <div><label>Total Balance</label><b id="walletTotal">Loading…</b></div>
+      <div><label>Available Balance</label><b id="walletFree">—</b></div>
+      <div><label>Locked Balance</label><b id="walletLocked">—</b></div>
+      <div><label>Balance Updated</label><b id="walletUpdated">—</b></div>
+    </div>
+    <p class="notice" id="walletNotice">Read-only account balance. No orders will be placed.</p>
+  </section>
+  <section class="panel">
     <h2>Open Position</h2>
     <div id="position">Market test only — no positions are opened.</div>
   </section>
@@ -56,7 +66,7 @@
     <h2>Recent Trades</h2>
     <div class="table-wrap"><table><thead><tr><th>Time</th><th>Side</th><th>Symbol</th><th>Quantity</th><th>Price USDT</th><th>INR Reference</th><th>Fees</th><th>P&amp;L</th><th>Reason</th></tr></thead><tbody id="tradeRows"><tr><td colspan="9">No trades — market-only test.</td></tr></tbody></table></div>
   </section>
-  <footer>PUBLIC MARKET DATA ONLY · REAL TRADING DISABLED · API KEYS NOT USED · ORDERS SUBMITTED: 0</footer>
+  <footer>PUBLIC MARKET DATA · WALLET BALANCE READ-ONLY · REAL TRADING DISABLED · ORDERS SUBMITTED: 0</footer>
 </main>
-<script src="dashboard.js?v=20261220-3"></script>
+<script src="dashboard.js?v=20261220-4"></script>
 </body></html>
