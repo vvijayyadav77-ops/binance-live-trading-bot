@@ -1,279 +1,701 @@
 #!/usr/bin/env python3
-"""Binance Spot LONG-only Momentum bot. Production trading is LOCKED by default."""
-import os, sys, time, json, hmac, hashlib, urllib.parse, urllib.request, urllib.error
+"""Binance Spot LONG-only bot. Paper Constitution V1.1 rules, live execution gated OFF by default."""
+import os, sys, time, json, hmac, hashlib, math, urllib.parse, urllib.request, urllib.error, traceback
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
 from decimal import Decimal, ROUND_DOWN
 
+ROOT = Path(__file__).resolve().parent
+STATE_FILE = ROOT / "data" / "state.json"
+STOP_FILE = ROOT / "STOP"
 BASE_URL = "https://api.binance.com"
+P2P_URL = "https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search"
+
 KEY = os.getenv("BINANCE_API_KEY", "")
 SECRET = os.getenv("BINANCE_API_SECRET", "")
-LIVE = os.getenv("LIVE_TRADING_ENABLED", "false").lower() == "true"
-ACK = os.getenv("LIVE_TRADING_ACK", "")
-STATE_FILE = Path("data/state.json")
+LIVE_ENABLED = os.getenv("LIVE_TRADING_ENABLED", "false").lower() == "true"
+LIVE_ACK = os.getenv("LIVE_TRADING_ACK", "")
+MARKET_DATA_ONLY = os.getenv("MARKET_DATA_ONLY", "true").lower() == "true"
+
 INTERVAL = "5m"
-MAX_COINS = 100
+MAX_COINS = int(os.getenv("MAX_COINS", "100"))
 MAX_POSITIONS = 1
 POSITION_FRACTION = Decimal("0.90")
-MIN_QUOTE_VOLUME = 1_000_000
-STOP_LOSS = Decimal("0.015")
-TRAIL_ACTIVATION = Decimal("0.01")
-TRAIL_DISTANCE = Decimal("0.0075")
-TAKE_PROFIT = Decimal("0.03")
-COOLDOWN_HOURS = 3
+MIN_QUOTE_VOLUME = 1_000_000.0
+FEE_RATE = 0.001
+SCAN_SECONDS = int(os.getenv("CHECK_INTERVAL", "15"))
 SESSION_HOURS = float(os.getenv("SESSION_HOURS", "5.7"))
-SCAN_SECONDS = 30
-STOP_FILE = Path("STOP")
-EXCLUDED = {"USDC","FDUSD","TUSD","USDP","DAI","BUSD","EUR","UST","USDT"}
+COOLDOWN_HOURS = 3
+TOP_WATCHLIST = 30
+P2P_CACHE_SECONDS = 45
+TZ = ZoneInfo("Asia/Kolkata")
+EXCLUDED_BASES = {
+    "USDC","FDUSD","TUSD","USDP","DAI","EUR","BUSD","UST","USDE","USDS",
+    "USDD","AEUR","EURI","USDT","USD1","RLUSD","BFUSD","XUSD"
+}
+EXCLUDED_WORDS = ("UP", "DOWN", "BULL", "BEAR")
+_currency_cache = {"data": None, "fetched_at": 0}
+_filter_cache = {}
 
-def now(): return datetime.now(timezone.utc)
-def stamp(dt=None): return (dt or now()).isoformat()
-def dec(v): return Decimal(str(v))
+def now_utc():
+    return datetime.now(timezone.utc)
 
-class BinanceError(RuntimeError): pass
-class RestrictedLocationError(BinanceError): pass
+def iso(dt=None):
+    return (dt or now_utc()).isoformat()
+
+def safe_float(value, default=0.0):
+    try:
+        x = float(value)
+        return x if math.isfinite(x) else default
+    except (TypeError, ValueError, OverflowError):
+        return default
+
+def dec(value):
+    return Decimal(str(value))
+
+class BinanceError(RuntimeError):
+    pass
+
+class RestrictedLocationError(BinanceError):
+    pass
+
+def http_json(url, timeout=20, payload=None, headers=None):
+    data = None
+    request_headers = {
+        "User-Agent": "Mozilla/5.0 BinanceConstitutionLiveBot/1.1",
+        "Accept": "application/json"
+    }
+    if headers:
+        request_headers.update(headers)
+    if payload is not None:
+        data = json.dumps(payload).encode("utf-8")
+        request_headers.update({
+            "Content-Type": "application/json",
+            "Origin": "https://p2p.binance.com",
+            "Referer": "https://p2p.binance.com/"
+        })
+    req = urllib.request.Request(
+        url, data=data, headers=request_headers,
+        method="POST" if data is not None else "GET"
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode(errors="replace")[:500]
+        if exc.code == 451:
+            raise RestrictedLocationError(
+                "Binance HTTP 451: this runner location is not eligible. "
+                "Stopping without VPN/proxy bypass."
+            ) from exc
+        raise BinanceError(f"HTTP {exc.code}: {body}") from exc
 
 def request(path, params=None, signed=False, method="GET"):
     p = dict(params or {})
-    headers = {"User-Agent":"SpotMomentumBot/2.0"}
+    headers = {"User-Agent": "BinanceConstitutionLiveBot/1.1"}
     if signed:
-        if not KEY or not SECRET: raise BinanceError("Missing BINANCE_API_KEY / BINANCE_API_SECRET.")
-        p["timestamp"] = int(time.time()*1000)
+        if not KEY or not SECRET:
+            raise BinanceError("Missing BINANCE_API_KEY / BINANCE_API_SECRET.")
+        p["timestamp"] = int(time.time() * 1000)
         p["recvWindow"] = 5000
-        q = urllib.parse.urlencode(p)
-        sig = hmac.new(SECRET.encode(), q.encode(), hashlib.sha256).hexdigest()
-        q += "&signature=" + sig
+        query = urllib.parse.urlencode(p)
+        signature = hmac.new(SECRET.encode(), query.encode(), hashlib.sha256).hexdigest()
+        query += "&signature=" + signature
         headers["X-MBX-APIKEY"] = KEY
-    else: q = urllib.parse.urlencode(p)
-    req = urllib.request.Request(BASE_URL+path+("?" + q if q else ""), headers=headers, method=method)
+    else:
+        query = urllib.parse.urlencode(p)
+    url = BASE_URL + path + (("?" + query) if query else "")
+    data = b"" if signed and method in ("POST", "PUT", "DELETE") else None
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=20) as r: return json.loads(r.read().decode())
-    except urllib.error.HTTPError as e:
-        body=e.read().decode(errors="replace")[:500]
-        if e.code==451: raise RestrictedLocationError("Binance HTTP 451: this runner location is not eligible. Stop; no VPN/proxy bypass.") from e
-        raise BinanceError(f"Binance HTTP {e.code}: {body}") from e
+        with urllib.request.urlopen(req, timeout=20) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode(errors="replace")[:500]
+        if exc.code == 451:
+            raise RestrictedLocationError(
+                "Binance HTTP 451: this runner location is not eligible. "
+                "Stopping without VPN/proxy bypass."
+            ) from exc
+        raise BinanceError(f"Binance HTTP {exc.code}: {body}") from exc
 
-def public(path, params=None): return request(path,params)
-def private(path, params=None, method="GET"): return request(path,params,True,method)
+def public(path, params=None):
+    return request(path, params, signed=False)
+
+def private(path, params=None, method="GET"):
+    return request(path, params, signed=True, method=method)
+
+# Keep the paper bot's Binance P2P USD/INR reference converter unchanged.
+def fetch_p2p_prices(trade_type, trans_amount="1000"):
+    payload = {
+        "page": 1, "rows": 20, "payTypes": [],
+        "asset": "USDT", "fiat": "INR", "tradeType": trade_type,
+        "transAmount": trans_amount, "publisherType": None
+    }
+    response = http_json(P2P_URL, timeout=20, payload=payload)
+    if not isinstance(response, dict) or not response.get("success"):
+        raise ValueError("BINANCE_P2P_UNSUCCESSFUL_RESPONSE")
+    ads = response.get("data")
+    if not isinstance(ads, list):
+        raise ValueError("BINANCE_P2P_ADS_MISSING")
+    prices = []
+    for row in ads:
+        adv = row.get("adv") or {}
+        price = safe_float(adv.get("price"), 0)
+        minimum = safe_float(adv.get("minSingleTransAmount"), 0)
+        maximum = safe_float(adv.get("maxSingleTransAmount"), float("inf"))
+        if price <= 0:
+            continue
+        if minimum and minimum > safe_float(trans_amount):
+            continue
+        if maximum and maximum < safe_float(trans_amount):
+            continue
+        prices.append(price)
+    if not prices:
+        raise ValueError("NO_ELIGIBLE_BINANCE_P2P_ADS_" + trade_type)
+    prices.sort(reverse=(trade_type == "BUY"))
+    selected = sorted(prices[:5])
+    middle = len(selected) // 2
+    reference = selected[middle] if len(selected) % 2 else (selected[middle-1] + selected[middle]) / 2
+    return reference, len(prices)
+
+def get_fiat_usdt_inr():
+    current_time = time.time()
+    cached = _currency_cache.get("data")
+    cache_age = current_time - _currency_cache.get("fetched_at", 0)
+    if cached and cache_age < P2P_CACHE_SECONDS:
+        result = dict(cached)
+        result["cache_used"] = True
+        result["cache_age_seconds"] = int(cache_age)
+        return result
+    try:
+        buy_rate, buy_count = fetch_p2p_prices("SELL")
+        sell_rate, sell_count = fetch_p2p_prices("BUY")
+        if buy_rate <= 0 or sell_rate <= 0:
+            raise ValueError("INVALID_BINANCE_P2P_RATE")
+        mid_rate = (buy_rate + sell_rate) / 2
+        result = {
+            "buy": buy_rate, "sell": sell_rate, "mid": mid_rate,
+            "usdt_inr": mid_rate, "source": "BINANCE P2P PUBLIC ADS",
+            "source_url": P2P_URL, "available": True,
+            "status": "LIVE_P2P_INDICATIVE",
+            "rate_type": "LIVE_P2P_AD_REFERENCE_NOT_SPOT_ORDER_BOOK",
+            "reference_order_inr": 1000,
+            "buy_ads_count": buy_count, "sell_ads_count": sell_count,
+            "buy_quality": "MEDIAN_OF_BEST_5_ELIGIBLE_ADS",
+            "sell_quality": "MEDIAN_OF_BEST_5_ELIGIBLE_ADS",
+            "fetched_at": iso(),
+            "fetched_at_ist": now_utc().astimezone(TZ).isoformat(),
+            "cache_used": False, "cache_age_seconds": 0, "error": None
+        }
+        _currency_cache.update({"data": result, "fetched_at": current_time})
+        return dict(result)
+    except Exception as exc:
+        error = type(exc).__name__ + ": " + str(exc)[:200]
+        print("BINANCE P2P ERROR:", error)
+        return {
+            "buy": None, "sell": None, "mid": None, "usdt_inr": None,
+            "source": "BINANCE P2P PUBLIC ADS", "source_url": P2P_URL,
+            "available": False, "status": "UNAVAILABLE",
+            "rate_type": "LIVE_P2P_AD_REFERENCE",
+            "cache_used": False, "error": error, "updated_at": iso()
+        }
 
 def load_state():
     if STATE_FILE.exists():
-        x=json.loads(STATE_FILE.read_text())
-        if not isinstance(x,dict): raise BinanceError("Invalid state; refusing to trade.")
-    else: x={"positions":[],"cooldowns":{},"trades":[]}
-    x.setdefault("positions",[]); x.setdefault("cooldowns",{}); x.setdefault("trades",[])
-    return x
+        state = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+        if not isinstance(state, dict):
+            raise BinanceError("Invalid state JSON; refusing to continue.")
+    else:
+        state = {}
+    defaults = {
+        "mode": "MARKET_DATA_ONLY", "bot_status": "STARTING",
+        "positions": [], "cooldowns": {}, "trades": [],
+        "watchlist": {"all": []}, "scan_count": 0,
+        "orders_submitted": 0, "execution_enabled": False,
+        "last_update": None, "last_error": None
+    }
+    for key, value in defaults.items():
+        state.setdefault(key, value)
+    if not isinstance(state["positions"], list) or not isinstance(state["cooldowns"], dict):
+        raise BinanceError("Invalid position/cooldown state; refusing to continue.")
+    if not isinstance(state["trades"], list):
+        state["trades"] = []
+    if not isinstance(state["watchlist"], dict):
+        state["watchlist"] = {"all": []}
+    state["watchlist"].setdefault("all", [])
+    for pos in state["positions"]:
+        pos.setdefault("original_quantity", pos.get("quantity", "0"))
+        pos.setdefault("highest_price_usdt", pos.get("entry_price_usdt", "0"))
+        pos.setdefault("trailing_active", False)
+        pos.setdefault("trailing_stop_usdt", None)
+        pos.setdefault("stop_50_done", False)
+        pos.setdefault("stop_75_done", False)
+    return state
 
-def save_state(s):
-    STATE_FILE.parent.mkdir(parents=True,exist_ok=True)
-    tmp=STATE_FILE.with_suffix(".tmp"); tmp.write_text(json.dumps(s,indent=2)); tmp.replace(STATE_FILE)
+def save_state(state):
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = STATE_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+    tmp.replace(STATE_FILE)
 
-def ema(xs,n):
-    if len(xs)<n:return []
-    k=2/(n+1); out=[sum(xs[:n])/n]
-    for v in xs[n:]: out.append(v*k+out[-1]*(1-k))
+def ema(values, period):
+    if len(values) < period:
+        return []
+    k = 2.0 / (period + 1.0)
+    out = [sum(values[:period]) / period]
+    for value in values[period:]:
+        out.append(value * k + out[-1] * (1.0 - k))
     return out
 
-def rsi(xs,n=14):
-    if len(xs)<n+1:return None
-    ds=[xs[i]-xs[i-1] for i in range(1,len(xs))]
-    ag=sum(max(v,0) for v in ds[:n])/n; al=sum(max(-v,0) for v in ds[:n])/n
-    for v in ds[n:]:
-        ag=(ag*(n-1)+max(v,0))/n; al=(al*(n-1)+max(-v,0))/n
-    return 100.0 if al==0 else 100-100/(1+ag/al)
+def rsi(values, period=14):
+    if len(values) < period + 1:
+        return None
+    gains, losses = [], []
+    for i in range(1, period + 1):
+        change = values[i] - values[i - 1]
+        gains.append(max(change, 0))
+        losses.append(max(-change, 0))
+    avg_gain, avg_loss = sum(gains) / period, sum(losses) / period
+    for i in range(period + 1, len(values)):
+        change = values[i] - values[i - 1]
+        avg_gain = (avg_gain * (period - 1) + max(change, 0)) / period
+        avg_loss = (avg_loss * (period - 1) + max(-change, 0)) / period
+    if avg_loss == 0:
+        return 100.0
+    rs = avg_gain / avg_loss
+    return 100 - (100 / (1 + rs))
 
-def macd_hist(xs):
-    a,b=ema(xs,12),ema(xs,26)
-    if not a or not b:return None
-    line=[x-y for x,y in zip(a[14:],b)]
-    sig=ema(line,9)
-    return None if not sig else line[-1]-sig[-1]
+def macd_histogram(values):
+    e12, e26 = ema(values, 12), ema(values, 26)
+    if not e12 or not e26:
+        return None
+    aligned12 = e12[14:]
+    if len(aligned12) < 9:
+        return None
+    line = [a - b for a, b in zip(aligned12, e26)]
+    signal = ema(line, 9)
+    return None if not signal else line[-1] - signal[-1]
 
-def candles(symbol,limit=100):
-    rows=public("/api/v3/klines",{"symbol":symbol,"interval":INTERVAL,"limit":limit})
-    ms=int(time.time()*1000)
-    rows=[r for r in rows if int(r[6])<ms]
-    return [float(r[4]) for r in rows],[float(r[5]) for r in rows]
+def get_klines(symbol, limit=100):
+    rows = public("/api/v3/klines", {"symbol": symbol, "interval": INTERVAL, "limit": limit})
+    now_ms = int(time.time() * 1000)
+    return [row for row in rows if int(row[6]) < now_ms]
 
-def analyse(symbol):
-    c,v=candles(symbol)
-    if len(c)<40:return None
-    a,b=ema(c,9),ema(c,21); rv=rsi(c); mh=macd_hist(c)
-    avg=sum(v[-21:-1])/20
-    bull=a[-1]>b[-1] and b[-1]>b[-2] and rv is not None and 52<=rv<=70 and mh is not None and mh>0 and v[-1]>avg
-    bear=a[-1]<b[-1] and b[-1]<b[-2] and rv is not None and rv<48 and mh is not None and mh<0
-    spread=(a[-1]/b[-1]-1)*100
-    score=abs(spread)*10+min(v[-1]/avg if avg else 0,5)*2+max(0,1-abs((rv or 50)-50)/20)
-    return {"symbol":symbol,"price":c[-1],"rsi":round(rv,2) if rv is not None else None,
-            "change_pct":round(spread,3),"score":round(score,3),"bullish":bull,"bearish":bear}
+def analyse_symbol(symbol, current_price, ticker_change, quote_volume):
+    rows = get_klines(symbol, 100)
+    if len(rows) < 35:
+        return None
+    closes = [float(row[4]) for row in rows]
+    volumes = [float(row[5]) for row in rows]
+    e9, e21 = ema(closes, 9), ema(closes, 21)
+    if len(e9) < 2 or len(e21) < 2:
+        return None
+    current_rsi = rsi(closes, 14)
+    hist = macd_histogram(closes)
+    avg_vol = sum(volumes[-21:-1]) / 20
+    checks = {
+        "ema9_above_ema21": e9[-1] > e21[-1],
+        "ema21_rising": e21[-1] > e21[-2],
+        "rsi_52_to_70": current_rsi is not None and 52 <= current_rsi <= 70,
+        "macd_histogram_positive": hist is not None and hist > 0,
+        "volume_confirmation": volumes[-1] > avg_vol
+    }
+    eligible = all(checks.values())
+    ema_spread_pct = ((e9[-1] / e21[-1] - 1) * 100) if e21[-1] > 0 else 0
+    volume_ratio = volumes[-1] / avg_vol if avg_vol > 0 else 0
+    rsi_strength = max(0, 1 - abs(current_rsi - 60) / 20) if current_rsi is not None else 0
+    score = max(0, ema_spread_pct) * 10 + min(volume_ratio, 5) * 2 + rsi_strength + (1 if hist is not None and hist > 0 else 0)
+    return {
+        "symbol": symbol, "price": current_price, "rsi": current_rsi,
+        "ema9": e9[-1], "ema21": e21[-1],
+        "macd": "BULLISH" if hist is not None and hist > 0 else "BEARISH" if hist is not None and hist < 0 else "NEUTRAL",
+        "macd_histogram": hist, "volume_ratio": volume_ratio,
+        "change_pct": ticker_change, "quote_volume_usdt": quote_volume,
+        "score": score, "buy_pass": eligible,
+        "signal": "BUY PASS" if eligible else "ENTRY_RULES_NOT_MET",
+        "checks": checks, "reason": "ALL_ENTRY_RULES_PASSED" if eligible else "ENTRY_RULES_NOT_MET"
+    }
 
-def btc_bearish():
-    c,_=candles("BTCUSDT")
-    a,b=ema(c,9),ema(c,21); h=macd_hist(c)
-    return bool(a and b and h is not None and a[-1]<b[-1] and b[-1]<=b[-2] and h<0)
+def get_market_snapshot():
+    info = public("/api/v3/exchangeInfo")
+    tickers = public("/api/v3/ticker/24hr")
+    allowed = {
+        x["symbol"] for x in info.get("symbols", [])
+        if x.get("status") == "TRADING" and x.get("isSpotTradingAllowed")
+        and x.get("quoteAsset") == "USDT"
+        and x.get("baseAsset") not in EXCLUDED_BASES
+        and not any(word in x.get("baseAsset", "") for word in EXCLUDED_WORDS)
+    }
+    candidates = [
+        x for x in tickers if x.get("symbol") in allowed
+        and safe_float(x.get("quoteVolume")) >= MIN_QUOTE_VOLUME
+    ]
+    candidates.sort(key=lambda x: safe_float(x.get("quoteVolume")), reverse=True)
+    return candidates[:MAX_COINS]
 
-def symbols():
-    info=public("/api/v3/exchangeInfo")
-    tick=public("/api/v3/ticker/24hr")
-    allowed={x["symbol"] for x in info["symbols"] if x.get("status")=="TRADING"
-        and x.get("isSpotTradingAllowed") and x.get("quoteAsset")=="USDT"
-        and x.get("baseAsset") not in EXCLUDED
-        and not x.get("baseAsset","").endswith(("UP","DOWN","BULL","BEAR"))}
-    ranked=[x for x in tick if x["symbol"] in allowed and float(x["quoteVolume"])>=MIN_QUOTE_VOLUME]
-    ranked.sort(key=lambda x:float(x["quoteVolume"]),reverse=True)
-    return [x["symbol"] for x in ranked[:MAX_COINS]]
+def btc_is_bearish():
+    rows = get_klines("BTCUSDT", 100)
+    closes = [float(row[4]) for row in rows]
+    e9, e21 = ema(closes, 9), ema(closes, 21)
+    hist = macd_histogram(closes)
+    valid = len(rows) >= 35 and len(e9) >= 2 and len(e21) >= 2 and hist is not None
+    bearish = True  # fail-closed: unavailable BTC data blocks new entries
+    if valid:
+        bearish = bool(e9[-1] < e21[-1] and e21[-1] <= e21[-2] and hist < 0)
+    return bearish, {
+        "status": "VALID" if valid else "UNAVAILABLE_BLOCKED",
+        "ema9": e9[-1] if e9 else None, "ema21": e21[-1] if e21 else None,
+        "macd_histogram": hist,
+        "ema21_rising": bool(e21 and len(e21) >= 2 and e21[-1] > e21[-2])
+    }
 
-def balances():
-    return {x["asset"]:dec(x["free"]) for x in private("/api/v3/account",{"omitZeroBalances":"true"})["balances"]}
+def in_cooldown(state, symbol):
+    expiry_text = state["cooldowns"].get(symbol)
+    if not expiry_text:
+        return False
+    try:
+        expiry = datetime.fromisoformat(str(expiry_text).replace("Z", "+00:00"))
+        if expiry.tzinfo is None:
+            expiry = expiry.replace(tzinfo=timezone.utc)
+        return now_utc() < expiry.astimezone(timezone.utc)
+    except (TypeError, ValueError):
+        return False
 
-def filters(symbol):
-    x=public("/api/v3/exchangeInfo",{"symbol":symbol})["symbols"][0]
-    f={z["filterType"]:z for z in x["filters"]}
-    lot=f["LOT_SIZE"]
-    step=dec(lot["stepSize"]); minq=dec(lot["minQty"])
-    notional=dec(f.get("NOTIONAL",f.get("MIN_NOTIONAL",{})).get("minNotional","0"))
-    return step,minq,notional
+def account_balances():
+    data = private("/api/v3/account", {"omitZeroBalances": "true"})
+    return {x["asset"]: dec(x["free"]) for x in data.get("balances", [])}
 
-def quantize_down(value,step):
-    return (value/step).to_integral_value(rounding=ROUND_DOWN)*step
+def symbol_filters(symbol):
+    if symbol in _filter_cache:
+        return _filter_cache[symbol]
+    info = public("/api/v3/exchangeInfo", {"symbol": symbol})
+    spec = info["symbols"][0]
+    filters = {x["filterType"]: x for x in spec["filters"]}
+    lot = filters["LOT_SIZE"]
+    step = dec(lot["stepSize"])
+    min_qty = dec(lot["minQty"])
+    notional_filter = filters.get("NOTIONAL") or filters.get("MIN_NOTIONAL") or {}
+    min_notional = dec(notional_filter.get("minNotional", "0"))
+    result = (step, min_qty, min_notional)
+    _filter_cache[symbol] = result
+    return result
 
-def order_market(symbol,side,params):
-    return private("/api/v3/order",{"symbol":symbol,"side":side,"type":"MARKET",
-        "newOrderRespType":"FULL",**params},"POST")
+def round_down(value, step):
+    return (value / step).to_integral_value(rounding=ROUND_DOWN) * step
 
-def fill(order):
-    fs=order.get("fills",[])
-    qty=sum((dec(x["qty"]) for x in fs),Decimal("0"))
-    quote=sum((dec(x["qty"])*dec(x["price"]) for x in fs),Decimal("0"))
-    fees={}
-    for x in fs: fees[x["commissionAsset"]]=fees.get(x["commissionAsset"],Decimal("0"))+dec(x["commission"])
-    return qty,(quote/qty if qty else Decimal("0")),{k:str(v) for k,v in fees.items()}
+def parse_fills(order):
+    fills = order.get("fills", [])
+    quantity = sum((dec(x["qty"]) for x in fills), Decimal("0"))
+    quote = sum((dec(x["qty"]) * dec(x["price"]) for x in fills), Decimal("0"))
+    commissions = {}
+    for item in fills:
+        asset = item.get("commissionAsset", "UNKNOWN")
+        commissions[asset] = commissions.get(asset, Decimal("0")) + dec(item.get("commission", "0"))
+    average = quote / quantity if quantity > 0 else Decimal("0")
+    return quantity, average, {k: str(v) for k, v in commissions.items()}
 
-def buy(state,symbol):
-    usdt=balances().get("USDT",Decimal("0"))
-    spend=usdt*POSITION_FRACTION
-    step,minq,minnot=filters(symbol)
-    price=dec(public("/api/v3/ticker/price",{"symbol":symbol})["price"])
-    if spend<=0 or spend<minnot: raise BinanceError("Available USDT is zero or below Binance minimum notional.")
-    if spend>usdt: raise BinanceError("Order exceeds free USDT.")
-    order=order_market(symbol,"BUY",{"quoteOrderQty":format(spend,"f")})
-    qty,avg,fees=fill(order)
-    if qty<=0 or avg<=0: raise BinanceError("BUY order returned no confirmed executed quantity.")
-    pos={"symbol":symbol,"quantity":str(qty),"entry_price":str(avg),"highest_price":str(avg),
-         "trailing_stop":"0","opened_at":stamp(),"buy_order_id":order.get("orderId"),
-         "entry_fees":fees}
-    state["positions"]=[pos]
-    state["trades"].append({"side":"BUY","symbol":symbol,"qty":str(qty),"price":str(avg),
-        "fees":fees,"time":stamp(),"order_id":order.get("orderId")})
+def market_order(symbol, side, params):
+    response = private("/api/v3/order", {
+        "symbol": symbol, "side": side, "type": "MARKET",
+        "newOrderRespType": "FULL", **params
+    }, method="POST")
+    return response
+
+def save_trade(state, side, symbol, qty, price, fees, reason, order_id, pnl_quote=None):
+    state["trades"].append({
+        "time": iso(), "side": side, "symbol": symbol,
+        "quantity": str(qty), "price_quote": str(price),
+        "quote_asset": "USDT", "fees": fees, "reason": reason,
+        "order_id": order_id, "realised_pnl_usdt": str(pnl_quote) if pnl_quote is not None else None,
+        "mode": "BINANCE_SPOT_LIVE"
+    })
+    state["trades"] = state["trades"][-500:]
+
+def execute_buy(state, symbol, fiat):
+    if not fiat.get("available") or safe_float(fiat.get("buy")) <= 0:
+        print("BUY BLOCKED: INR reference unavailable")
+        return False
+    if state["positions"]:
+        return False
+    balances = account_balances()
+    free_usdt = balances.get("USDT", Decimal("0"))
+    spend = free_usdt * POSITION_FRACTION
+    step, min_qty, min_notional = symbol_filters(symbol)
+    price = dec(public("/api/v3/ticker/price", {"symbol": symbol})["price"])
+    if spend <= 0 or spend < min_notional:
+        print("BUY BLOCKED: available USDT is zero or below Binance minimum notional")
+        return False
+    if price <= 0:
+        raise BinanceError("Invalid live buy price.")
+    order = market_order(symbol, "BUY", {"quoteOrderQty": format(spend, "f")})
+    filled, average, fees = parse_fills(order)
+    if filled <= 0 or average <= 0:
+        raise BinanceError("BUY order returned no confirmed fills.")
+    position = {
+        "symbol": symbol, "quantity": str(filled), "original_quantity": str(filled),
+        "entry_price_usdt": str(average), "entry_time": iso(),
+        "highest_price_usdt": str(average), "trailing_active": False,
+        "trailing_stop_usdt": None, "stop_50_done": False, "stop_75_done": False,
+        "entry_fees": fees, "buy_order_id": order.get("orderId"),
+        "entry_usdt_inr_reference": safe_float(fiat.get("buy"))
+    }
+    state["positions"] = [position]
+    save_trade(state, "BUY", symbol, filled, average, fees, "MOMENTUM_ENTRY", order.get("orderId"))
+    state["orders_submitted"] = int(state.get("orders_submitted", 0)) + 1
     save_state(state)
-    print("BUY FILLED",symbol,"qty",qty,"avg",avg,"fees",fees)
+    print("LIVE BUY FILLED", symbol, "quantity", filled, "average", average, "fees", fees)
+    return True
 
-def sell_all(state,pos,reason):
-    symbol=pos["symbol"]; step,minq,minnot=filters(symbol)
-    qty=quantize_down(dec(pos["quantity"]),step)
-    base=symbol[:-4] if symbol.endswith("USDT") else None
-    available=balances().get(base,Decimal("0")) if base else qty
-    qty=min(qty,quantize_down(available,step))
-    if qty<minq: raise BinanceError("Free base quantity is below Binance lot minimum; manual reconciliation required.")
-    order=order_market(symbol,"SELL",{"quantity":format(qty,"f")})
-    filled,avg,fees=fill(order)
-    if filled<=0: raise BinanceError("SELL order returned no confirmed fills.")
-    gross=(avg-dec(pos["entry_price"]))*filled
-    state["trades"].append({"side":"SELL","symbol":symbol,"qty":str(filled),"price":str(avg),
-        "gross_pnl_quote":str(gross),"fees":fees,"reason":reason,"time":stamp(),"order_id":order.get("orderId")})
-    state["positions"]=[]
-    if reason.startswith("STOP"):
-        state["cooldowns"][symbol]=stamp(now()+timedelta(hours=COOLDOWN_HOURS))
+def execute_sell(state, position, quantity, reason):
+    symbol = position["symbol"]
+    step, min_qty, min_notional = symbol_filters(symbol)
+    requested = round_down(min(dec(quantity), dec(position["quantity"])), step)
+    base_asset = symbol[:-4] if symbol.endswith("USDT") else None
+    available = account_balances().get(base_asset, Decimal("0")) if base_asset else requested
+    quantity_to_sell = min(requested, round_down(available, step))
+    if quantity_to_sell < min_qty:
+        print("SELL BLOCKED: free base balance below Binance LOT_SIZE minimum", symbol)
+        return False
+    order = market_order(symbol, "SELL", {"quantity": format(quantity_to_sell, "f")})
+    filled, average, fees = parse_fills(order)
+    if filled <= 0 or average <= 0:
+        raise BinanceError("SELL order returned no confirmed fills.")
+    entry = dec(position["entry_price_usdt"])
+    gross_pnl = (average - entry) * filled
+    save_trade(state, "SELL", symbol, filled, average, fees, reason, order.get("orderId"), gross_pnl)
+    remaining = max(Decimal("0"), dec(position["quantity"]) - filled)
+    position["quantity"] = str(remaining)
+    state["orders_submitted"] = int(state.get("orders_submitted", 0)) + 1
+    if remaining <= 0:
+        state["positions"] = []
     save_state(state)
-    print("SELL FILLED",symbol,reason,"qty",filled,"avg",avg,"gross PnL before fees",gross,"fees",fees)
+    print("LIVE SELL FILLED", symbol, reason, "quantity", filled, "average", average, "gross PnL before fees", gross_pnl, "fees", fees)
+    return True
 
-def manage(state):
-    if not state["positions"]:return
-    p=state["positions"][0]; sym=p["symbol"]
-    price=dec(public("/api/v3/ticker/price",{"symbol":sym})["price"])
-    entry=dec(p["entry_price"]); high=max(dec(p.get("highest_price",entry)),price)
-    p["highest_price"]=str(high); change=price/entry-1
-    if change<=-STOP_LOSS:
-        sell_all(state,p,"STOP_LOSS_1_5_PERCENT");return
-    if change>=TAKE_PROFIT:
-        sell_all(state,p,"TAKE_PROFIT_3_PERCENT");return
-    trail=Decimal("0")
-    if high>=entry*(1+TRAIL_ACTIVATION):
-        trail=max(trail,high*(1-TRAIL_DISTANCE))
-        # Profit-lock floor ratchets up with achieved profit.
-        peak=high/entry-1
-        for trigger,lock in [(Decimal(".01"),Decimal(".0025")),(Decimal(".015"),Decimal(".006")),
-                             (Decimal(".02"),Decimal(".01")),(Decimal(".025"),Decimal(".015"))]:
-            if peak>=trigger: trail=max(trail,entry*(1+lock))
-        trail=max(trail,dec(p.get("trailing_stop","0")))
-        p["trailing_stop"]=str(trail)
-        if price<=trail:
-            sell_all(state,p,"STOP_TRAILING");return
-    save_state(state)
-
-def run():
-    if not LIVE or ACK!="I_UNDERSTAND_REAL_MONEY":
-        print("SAFETY LOCK ACTIVE: real orders are DISABLED.")
-        print("To request activation later, set LIVE_TRADING_ENABLED=true and LIVE_TRADING_ACK=I_UNDERSTAND_REAL_MONEY after reviewing all risks.")
+def manage_position(state):
+    if not state["positions"]:
         return
-    if not KEY or not SECRET: raise SystemExit("Missing production Binance API secrets.")
-    if os.getenv("EMERGENCY_STOP","false").lower()=="true" or STOP_FILE.exists():
-        raise SystemExit("Emergency stop active; no orders will be submitted.")
-    print("BINANCE SPOT LIVE MODE REQUESTED — validating production API access.")
-    if public("/api/v3/ping")!={}: raise BinanceError("Unexpected Binance ping response.")
-    server=public("/api/v3/time")
-    if not server.get("serverTime"): raise BinanceError("Binance server-time validation failed.")
-    acct=private("/api/v3/account",{"omitZeroBalances":"true"})
-    if "balances" not in acct: raise BinanceError("Production account validation failed.")
-    print("PRODUCTION ACCOUNT AUTHENTICATED. Check API key is Spot-trading-only and withdrawal disabled.")
-    state=load_state()
-    if len(state["positions"])>MAX_POSITIONS: raise BinanceError("State has more than one open position; manual reconciliation required.")
-    # Never silently forget a previously recorded position.
-    start=now(); finish=start+timedelta(hours=SESSION_HOURS)
-    state.update({"mode":"BINANCE_SPOT_LIVE","session_started":stamp(start),"session_ended":None})
-    save_state(state)
-    while now()<finish:
-        if os.getenv("EMERGENCY_STOP","false").lower()=="true" or STOP_FILE.exists():
-            print("Emergency stop: stopping new entries; managing any tracked position.")
-            break
-        try:
-            manage(state)
-            bearish=btc_bearish()
-            if not state["positions"] and not bearish:
-                bulls=[]; bears=[]; entries=[]
-                cooldowns=state["cooldowns"]
-                for sym in symbols():
-                    expiry=cooldowns.get(sym)
-                    if expiry:
-                        try:
-                            if now()<datetime.fromisoformat(expiry): continue
-                            cooldowns.pop(sym,None)
-                        except ValueError: cooldowns.pop(sym,None)
-                    try:
-                        a=analyse(sym)
-                        if a:
-                            if a["bullish"]: bulls.append(a); entries.append(a)
-                            if a["bearish"]: bears.append(a)
-                    except Exception as e: print("SCAN ERROR",sym,str(e)[:120])
-                bulls.sort(key=lambda x:x["score"],reverse=True); bears.sort(key=lambda x:x["score"],reverse=True)
-                state["watchlist"]={"bullish":bulls[:5],"bearish":bears[:5],"updated_at":stamp()}
-                state["scan_count"]=len(entries); state["btc_market"]="BEARISH" if bearish else "NOT BEARISH"
-                state["last_update"]=stamp(); save_state(state)
-                if entries:
-                    entries.sort(key=lambda x:x["score"],reverse=True)
-                    buy(state,entries[0]["symbol"])
-            print(stamp(),"open_positions",len(state["positions"]),"BTC_BEARISH",bearish)
-        except RestrictedLocationError:
-            print("FATAL: Binance region restriction. Stopping without proxy/VPN bypass.")
-            raise
-        except Exception as e: print("LOOP ERROR",type(e).__name__,str(e)[:300])
-        time.sleep(SCAN_SECONDS)
-    # Do not blindly liquidate on session end or emergency: leave a tracked position
-    # protected by the bot's next run; unattended market exits can be unsafe.
-    state["session_ended"]=stamp(); save_state(state)
-    print("Session ended. Any open position remains recorded for explicit follow-up.")
+    position = state["positions"][0]
+    symbol = position["symbol"]
+    price = dec(public("/api/v3/ticker/price", {"symbol": symbol})["price"])
+    entry = dec(position["entry_price_usdt"])
+    if price <= 0 or entry <= 0:
+        return
+    highest = max(dec(position.get("highest_price_usdt", entry)), price)
+    position["highest_price_usdt"] = str(highest)
+    change_pct = (price / entry - 1) * 100
 
-if __name__=="__main__":
-    try: run()
-    except RestrictedLocationError as e:
-        print("FATAL LOCATION RESTRICTION:",e); sys.exit(2)
+    if change_pct <= Decimal("-0.50") and not position.get("stop_50_done"):
+        if execute_sell(state, position, dec(position["quantity"]) * Decimal("0.50"), "STOP_LOSS_MINUS_0.50"):
+            if state["positions"]:
+                position["stop_50_done"] = True
+                save_state(state)
+    if not state["positions"]:
+        return
+
+    if change_pct <= Decimal("-0.75") and not position.get("stop_75_done"):
+        if execute_sell(state, position, dec(position["quantity"]) * Decimal("0.50"), "STOP_LOSS_MINUS_0.75"):
+            if state["positions"]:
+                position["stop_75_done"] = True
+                save_state(state)
+    if not state["positions"]:
+        return
+
+    if change_pct <= Decimal("-1.00"):
+        if execute_sell(state, position, dec(position["quantity"]), "STOP_LOSS_MINUS_1.00"):
+            state["cooldowns"][symbol] = iso(now_utc() + timedelta(hours=COOLDOWN_HOURS))
+            state["positions"] = []
+            save_state(state)
+            print("STOP-LOSS COOLDOWN", symbol, "until", state["cooldowns"][symbol])
+        return
+
+    if highest > dec(position.get("highest_price_usdt", entry)):
+        position["highest_price_usdt"] = str(highest)
+    best_gain = (highest / entry - 1) * 100
+    if best_gain >= Decimal("0.50"):
+        position["trailing_active"] = True
+        trail = highest * Decimal("0.995")
+        previous = dec(position.get("trailing_stop_usdt") or "0")
+        position["trailing_stop_usdt"] = str(max(previous, trail))
+
+    if change_pct >= Decimal("3.00"):
+        if execute_sell(state, position, dec(position["quantity"]), "TAKE_PROFIT_PLUS_3.00"):
+            state["positions"] = []
+            save_state(state)
+        return
+
+    trail = dec(position.get("trailing_stop_usdt") or "0")
+    if position.get("trailing_active") and trail > 0 and price <= trail:
+        if execute_sell(state, position, dec(position["quantity"]), "TRAILING_STOP_FULL_EXIT"):
+            state["positions"] = []
+            save_state(state)
+        return
+    save_state(state)
+
+def session_square_off(state):
+    if not state["positions"]:
+        return True
+    position = state["positions"][0]
+    return execute_sell(state, position, dec(position["quantity"]), "SESSION_END_SQUARE_OFF")
+
+def run_session():
+    if LIVE_ENABLED and MARKET_DATA_ONLY:
+        raise BinanceError("Unsafe config: set MARKET_DATA_ONLY=false before any live execution.")
+    if LIVE_ENABLED and LIVE_ACK != "I_UNDERSTAND_REAL_MONEY":
+        raise BinanceError("Live execution requested without explicit LIVE_TRADING_ACK.")
+    if not LIVE_ENABLED and not MARKET_DATA_ONLY:
+        raise BinanceError("Execution remains locked. Set MARKET_DATA_ONLY=true for safe public-data testing.")
+    if LIVE_ENABLED:
+        if not KEY or not SECRET:
+            raise BinanceError("Missing production Binance API secrets.")
+        if os.getenv("EMERGENCY_STOP", "false").lower() == "true" or STOP_FILE.exists():
+            raise BinanceError("Emergency stop active; refusing to start.")
+        # Validate production API access only after the explicit live-mode gate.
+        if public("/api/v3/ping") != {}:
+            raise BinanceError("Unexpected Binance ping response.")
+        server = public("/api/v3/time")
+        if not server.get("serverTime"):
+            raise BinanceError("Binance server-time validation failed.")
+        account = private("/api/v3/account", {"omitZeroBalances": "true"})
+        if "balances" not in account:
+            raise BinanceError("Production account validation failed.")
+        print("PRODUCTION ACCOUNT AUTHENTICATED. Confirm Spot-only permission and withdrawals disabled.")
+    state = load_state()
+    if LIVE_ENABLED and len(state["positions"]) > MAX_POSITIONS:
+        raise BinanceError("More than one tracked position; manual reconciliation required.")
+    start = now_utc()
+    finish = start + timedelta(hours=SESSION_HOURS)
+    state.update({
+        "mode": "BINANCE_SPOT_LIVE" if LIVE_ENABLED else "MARKET_DATA_ONLY",
+        "bot_status": "RUNNING",
+        "execution_enabled": bool(LIVE_ENABLED),
+        "orders_submitted": int(state.get("orders_submitted", 0)) if LIVE_ENABLED else 0,
+        "session_started": iso(start), "session_ended": None,
+        "last_error": None
+    })
+    save_state(state)
+    print("=" * 60)
+    print("BINANCE SPOT LONG-ONLY MOMENTUM BOT")
+    print("STRATEGY: PAPER BOT CONSTITUTION V1.1")
+    print("MODE:", "LIVE EXECUTION" if LIVE_ENABLED else "MARKET DATA ONLY — NO ORDERS")
+    print("TIMEFRAME:", INTERVAL, "| SCAN:", MAX_COINS, "| MAX POSITIONS:", MAX_POSITIONS)
+    print("ALLOCATION:", str(POSITION_FRACTION * 100), "% | SESSION:", SESSION_HOURS, "hours")
+    print("ENTRY: EMA9>EMA21, EMA21 RISING, RSI 52-70, MACD HIST>0, VOLUME>20-CANDLE AVG")
+    print("EXITS: -0.50% 50%, -0.75% 50% REMAINING, -1.00% FULL; TRAIL +0.50% / 0.50%; TP +3%; COOLDOWN 3H")
+    print("INR CONVERSION: BINANCE P2P PUBLIC ADS (PAPER BOT METHOD)")
+    print("REAL ORDERS:", "ENABLED" if LIVE_ENABLED else "DISABLED")
+    print("=" * 60)
+
+    while now_utc() < finish:
+        try:
+            if LIVE_ENABLED and (os.getenv("EMERGENCY_STOP", "false").lower() == "true" or STOP_FILE.exists()):
+                raise BinanceError("Emergency stop detected; leaving loop and attempting safe session square-off.")
+            fiat = get_fiat_usdt_inr()
+            tickers = get_market_snapshot()
+            results = []
+            price_map = {}
+            for ticker in tickers:
+                symbol = ticker["symbol"]
+                price = safe_float(ticker.get("lastPrice"))
+                if price <= 0:
+                    continue
+                price_map[symbol] = price
+                try:
+                    item = analyse_symbol(symbol, price, safe_float(ticker.get("priceChangePercent")), safe_float(ticker.get("quoteVolume")))
+                    if item:
+                        item["price_inr_reference"] = price * safe_float(fiat.get("mid")) if fiat.get("available") else None
+                        results.append(item)
+                except Exception as exc:
+                    print("SCAN ERROR", symbol, str(exc)[:150])
+            bearish, btc_info = btc_is_bearish()
+            for item in results:
+                item["btc_market_bearish"] = bearish
+                item["buy_pass"] = bool(item["buy_pass"] and not bearish and not in_cooldown(state, item["symbol"]))
+                if bearish:
+                    item["signal"] = "BTC_FILTER_BLOCKED"
+                elif in_cooldown(state, item["symbol"]):
+                    item["signal"] = "COOLDOWN"
+                else:
+                    item["signal"] = "BUY PASS" if item["buy_pass"] else "ENTRY_RULES_NOT_MET"
+            results.sort(key=lambda x: (bool(x["buy_pass"]), safe_float(x.get("score")), safe_float(x.get("quote_volume_usdt"))), reverse=True)
+            state["watchlist"] = {"all": results[:TOP_WATCHLIST], "updated_at": iso()}
+            state["scan_count"] = len(tickers)
+            state["btc_market"] = "BEARISH" if bearish else "NOT_BEARISH"
+            state["market"] = {
+                "source": "Binance Spot Public Market Data",
+                "base_url": BASE_URL, "btc_market": state["btc_market"],
+                "btc_indicators": btc_info, "usdt_inr": fiat,
+                "inr_conversion_status": fiat.get("status"),
+                "inr_conversion_source": fiat.get("source"),
+                "inr_conversion_error": fiat.get("error"),
+                "inr_conversion_rate_type": fiat.get("rate_type"),
+                "inr_conversion_buy_ads": fiat.get("buy_ads_count"),
+                "inr_conversion_sell_ads": fiat.get("sell_ads_count"),
+                "last_market_refresh": iso(), "scan_count": len(tickers),
+                "buy_signal_count": sum(1 for x in results if x["buy_pass"]),
+                "trading_mode": "BINANCE_SPOT_LIVE" if LIVE_ENABLED else "MARKET_DATA_ONLY"
+            }
+            state["last_update"] = iso()
+            state["last_error"] = None
+            state["bot_status"] = "MARKET DATA CONNECTED" if not LIVE_ENABLED else "LIVE BOT RUNNING"
+            if LIVE_ENABLED:
+                manage_position(state)
+                if not state["positions"] and not bearish and fiat.get("available") and fiat.get("buy"):
+                    entries = [x for x in results if x["buy_pass"]]
+                    if entries:
+                        execute_buy(state, entries[0]["symbol"], fiat)
+            state["execution_enabled"] = bool(LIVE_ENABLED)
+            state["orders_submitted"] = int(state.get("orders_submitted", 0)) if LIVE_ENABLED else 0
+            save_state(state)
+            print(iso(), "scanned", len(tickers), "BUY_PASS", sum(1 for x in results if x["buy_pass"]),
+                  "positions", len(state["positions"]), "BTC", state["btc_market"],
+                  "INR", fiat.get("status"), "RATE", fiat.get("mid"),
+                  "ORDERS", state["orders_submitted"])
+        except RestrictedLocationError:
+            state["bot_status"] = "LOCATION_RESTRICTED"
+            state["last_error"] = "Binance runner location is not eligible; no proxy/VPN bypass attempted."
+            save_state(state)
+            raise
+        except Exception as exc:
+            state["bot_status"] = "DATA_ERROR"
+            state["last_error"] = type(exc).__name__ + ": " + str(exc)[:300]
+            state["last_update"] = iso()
+            save_state(state)
+            print("LOOP ERROR:", state["last_error"])
+            traceback.print_exc()
+            if LIVE_ENABLED and STOP_FILE.exists():
+                break
+        time.sleep(min(SCAN_SECONDS, max(1, (finish - now_utc()).total_seconds())))
+
+    if LIVE_ENABLED and state["positions"]:
+        state["bot_status"] = "SESSION_END_SQUARE_OFF"
+        state["last_error"] = None
+        save_state(state)
+        deadline = time.time() + 300
+        while state["positions"] and time.time() < deadline:
+            try:
+                session_square_off(state)
+            except Exception as exc:
+                state["last_error"] = "SQUARE_OFF_ERROR: " + str(exc)[:250]
+                save_state(state)
+                print(state["last_error"])
+            if state["positions"]:
+                time.sleep(10)
+    state["session_ended"] = iso()
+    state["bot_status"] = "SESSION_COMPLETED" if not state["positions"] else "SESSION_END_SQUARE_OFF_FAILED"
+    state["last_update"] = iso()
+    save_state(state)
+    print("SESSION ENDED:", state["bot_status"], "OPEN POSITIONS:", len(state["positions"]))
+
+if __name__ == "__main__":
+    try:
+        run_session()
+    except RestrictedLocationError as exc:
+        print("FATAL LOCATION RESTRICTION:", exc)
+        sys.exit(2)
+    except Exception as exc:
+        print("FATAL BOT ERROR:", repr(exc))
+        traceback.print_exc()
+        sys.exit(1)
