@@ -505,10 +505,12 @@ def manage_position(state):
 
     if change_pct <= Decimal("-1.00"):
         if execute_sell(state, position, dec(position["quantity"]), "STOP_LOSS_MINUS_1.00"):
-            state["cooldowns"][symbol] = iso(now_utc() + timedelta(hours=COOLDOWN_HOURS))
-            state["positions"] = []
-            save_state(state)
-            print("STOP-LOSS COOLDOWN", symbol, "until", state["cooldowns"][symbol])
+            # Start cooldown only after Binance confirms the entire remaining
+            # position is closed; never discard a partially filled remainder.
+            if not state["positions"]:
+                state["cooldowns"][symbol] = iso(now_utc() + timedelta(hours=COOLDOWN_HOURS))
+                save_state(state)
+                print("STOP-LOSS COOLDOWN", symbol, "until", state["cooldowns"][symbol])
         return
 
     if highest > dec(position.get("highest_price_usdt", entry)):
