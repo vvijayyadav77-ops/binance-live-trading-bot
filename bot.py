@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Binance Spot LONG-only bot. Paper Constitution V1.1 rules, live execution gated OFF by default."""
+import base64
 import os, sys, time, json, base64, math, urllib.parse, urllib.request, urllib.error, traceback
 from cryptography.hazmat.primitives.serialization import load_pem_private_key
 from pathlib import Path
@@ -157,7 +158,7 @@ def request(path, params=None, signed=False, method="GET"):
             p["recvWindow"] = _RECV_WINDOW_MS
             query = urllib.parse.urlencode(p)
             try:
-                signature = PRIVATE_KEY.sign(query.encode("ascii")).hex()
+                signature = base64.b64encode(PRIVATE_KEY.sign(query.encode("ascii"))).decode("ascii")
             except Exception as exc:
                 raise BinanceError("Ed25519 request signing failed.") from exc
             signed_query = query + "&signature=" + urllib.parse.quote(signature, safe="")
