@@ -19,6 +19,10 @@ jobs:
           python-version: "3.12"
       - name: Verify market monitor syntax
         run: python -m py_compile market_test.py
+      - name: Configure dashboard publisher
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - name: Run public Binance market-data test only
         env:
           SESSION_HOURS: "5.7"
