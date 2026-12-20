@@ -1,23 +1,17 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Binance Spot Testnet Dashboard</title><link rel="stylesheet" href="style.css">
-</head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080d19"><title>Momentum | Binance Spot Dashboard</title><link rel="stylesheet" href="style.css"></head>
 <body>
-<header><div><p class="eyebrow">BINANCE SPOT · LONG ONLY</p><h1>Momentum Trading Dashboard</h1><p class="sub">TESTNET MODE — NO REAL MONEY</p></div><div class="status"><span class="dot"></span><span id="connection">Connecting…</span></div></header>
+<header class="topbar"><div class="brand"><div class="brand-mark">B</div><div><p class="eyebrow">BINANCE SPOT · LONG ONLY</p><h1>Momentum <span>Dashboard</span></h1></div></div><div class="connection"><i class="dot"></i><span id="connection">Connecting…</span></div></header>
 <main>
-<div class="banner">TESTNET ONLY <span>Orders shown here are simulated on Binance Spot Testnet.</span></div>
+<section class="hero"><div><div class="live-tag"><span></span> PAPER-LIKE TESTNET ENVIRONMENT</div><h2>Trading overview</h2><p>Track your testnet activity, positions and risk status in one place.</p></div><div class="mode-badge"><small>ACCOUNT MODE</small><b id="mode">TESTNET</b></div></section>
+<div class="notice"><b>TESTNET ONLY</b><span>Simulated trading · No real funds are used · Live trading is not enabled.</span></div>
 <section class="cards">
-<article class="card"><label>Account mode</label><strong id="mode">TESTNET</strong></article>
-<article class="card"><label>Open positions</label><strong id="open-count">—</strong></article>
-<article class="card"><label>Realised P&amp;L (USDT)</label><strong id="realised">—</strong></article>
-<article class="card"><label>Tracked trades</label><strong id="trade-count">—</strong></article>
+<article class="card"><div class="card-top"><label>Open positions</label><span class="icon">↗</span></div><strong id="open-count">—</strong><small>Maximum allowed: 1</small></article>
+<article class="card"><div class="card-top"><label>Realised P&amp;L</label><span class="icon">₹</span></div><strong id="realised">—</strong><small>USDT · Estimated from recorded fills</small></article>
+<article class="card"><div class="card-top"><label>Tracked trades</label><span class="icon">⇄</span></div><strong id="trade-count">—</strong><small>BUY and SELL records</small></article>
 </section>
-<section class="panel"><div class="panel-head"><h2>Open position</h2><span id="position-state" class="pill">No open trade</span></div>
-<div id="position" class="empty">No open position currently.</div></section>
-<section class="panel"><div class="panel-head"><h2>Recent trade history</h2><span class="muted">Latest 20</span></div>
-<div class="table-wrap"><table><thead><tr><th>Time</th><th>Symbol</th><th>Side</th><th>Price</th><th>Quantity</th><th>Reason</th></tr></thead><tbody id="trades"><tr><td colspan="6" class="empty">Waiting for bot data…</td></tr></tbody></table></div></section>
-<section class="panel"><div class="panel-head"><h2>Cooldown watch</h2><span class="muted">3-hour stop-loss lock</span></div><div id="cooldowns" class="empty">No active cooldowns.</div></section>
-<footer>Last dashboard refresh: <span id="updated">—</span> · Auto-refresh every 10 seconds</footer>
+<section class="panel"><div class="panel-head"><div><p class="section-kicker">CURRENT EXPOSURE</p><h2>Open position</h2></div><span id="position-state" class="pill">No open trade</span></div><div id="position" class="empty-state"><span class="empty-icon">◎</span><b>No open position</b><span>When the bot enters a testnet trade, its live details will appear here.</span></div></section>
+<section class="panel"><div class="panel-head"><div><p class="section-kicker">ACTIVITY</p><h2>Recent trade history</h2></div><span class="muted">Latest 20</span></div><div class="table-wrap"><table><thead><tr><th>Time</th><th>Symbol</th><th>Side</th><th>Price</th><th>Quantity</th><th>Reason</th></tr></thead><tbody id="trades"><tr><td colspan="6" class="empty-cell">Waiting for bot data…</td></tr></tbody></table></div></section>
+<section class="panel"><div class="panel-head"><div><p class="section-kicker">RISK CONTROL</p><h2>Cooldown watch</h2></div><span class="muted">3-hour stop-loss lock</span></div><div id="cooldowns" class="cooldown-list"><div class="empty-state compact">No active cooldowns.</div></div></section>
+<footer><span>BINANCE MOMENTUM BOT</span><span>Updated <b id="updated">—</b> · Auto refresh 10 sec</span></footer>
 </main><script src="dashboard.js"></script></body></html>
