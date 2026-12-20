@@ -86,8 +86,6 @@ def analyse(ticker):
     bullish = bool(e9[-1] > e21[-1] and e21[-1] > e21[-2]
         and rv is not None and 52 <= rv <= 70 and mh is not None and mh > 0
         and volumes[-1] > avg_volume)
-    bearish = bool(e9[-1] < e21[-1] and e21[-1] < e21[-2]
-        and rv is not None and rv < 48 and mh is not None and mh < 0)
     spread = (e9[-1] / e21[-1] - 1) * 100 if e21[-1] else 0
     score = abs(spread)*10 + min(volume_ratio,5)*2 + max(0,1-abs((rv or 50)-50)/20)
     return {"symbol":symbol,"price":closes[-1],"rsi":round(rv,2) if rv is not None else None,
@@ -95,8 +93,8 @@ def analyse(ticker):
         "macd":"BULLISH" if mh and mh>0 else "BEARISH" if mh and mh<0 else "NEUTRAL",
         "macd_histogram":round(mh,10) if mh is not None else None,
         "volume_ratio":round(volume_ratio,3),"change_pct":float(ticker.get("priceChangePercent",0)),
-        "score":round(score,3),"bullish":bullish,"bearish":bearish,
-        "signal":"BULLISH PASS" if bullish else "BEARISH WATCH" if bearish else "WATCH / NO SIGNAL"}
+        "score":round(score,3),"buy_pass":bullish,
+        "signal":"BUY PASS" if bullish else "WATCH / NO BUY"}
 
 def save(data):
     STATE.parent.mkdir(parents=True, exist_ok=True)
@@ -133,21 +131,20 @@ def main():
                         results.append(item)
                 except Exception as exc:
                     print("SYMBOL DATA ERROR", ticker.get("symbol"), str(exc)[:120])
-            bulls = sorted((x for x in results if x["bullish"]), key=lambda x:x["score"], reverse=True)
-            bears = sorted((x for x in results if x["bearish"]), key=lambda x:x["score"], reverse=True)
+            ranked = sorted(results, key=lambda x:(not x["buy_pass"], -x["score"]))
             btc = next((x for x in results if x["symbol"]=="BTCUSDT"), None)
             state.update({"bot_status":"MARKET DATA CONNECTED","mode":"MARKET_DATA_ONLY",
                 "execution_enabled":False,"orders_submitted":0,"scan_count":len(results),
                 "btc_market":"BULLISH" if btc and btc["ema9"]>btc["ema21"] else "BEARISH" if btc else "DATA UNAVAILABLE",
-                "watchlist":{"bullish":bulls[:5],"bearish":bears[:5],"all":results,"updated_at":stamp()},
-                "market":{"scan_count":len(results),"bullish_count":len(bulls),"bearish_count":len(bears),
+                "watchlist":{"all":ranked,"updated_at":stamp()},
+                "market":{"scan_count":len(results),
                     "btc_market":"BULLISH" if btc and btc["ema9"]>btc["ema21"] else "BEARISH" if btc else "DATA UNAVAILABLE",
                     "updated_at":stamp()},"last_update":stamp(),"last_error":None})
             save(state)
             if time.time() - last_publish >= 300:
                 publish_snapshot()
                 last_publish = time.time()
-            print(stamp(),"scanned",len(results),"bullish",len(bulls),"bearish",len(bears),"ORDERS=0")
+            print(stamp(),"scanned",len(results),"BUY_PASS",sum(1 for x in results if x["buy_pass"]),"WATCH_NO_BUY",sum(1 for x in results if not x["buy_pass"]),"ORDERS=0")
         except Exception as exc:
             state.update({"bot_status":"MARKET DATA ERROR","last_error":str(exc)[:300],"last_update":stamp()})
             save(state)
