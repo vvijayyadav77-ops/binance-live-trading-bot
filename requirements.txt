@@ -1,1 +1,1 @@
-# Standard-library only; no third-party dependencies required.
+cryptography>=42.0.0
