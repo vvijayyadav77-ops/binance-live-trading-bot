@@ -16,6 +16,22 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: true
+      - name: Report GitHub Actions runner location
+        shell: bash
+        run: |
+          echo "===== RUNNER ENVIRONMENT ====="
+          echo "RUNNER_OS=${RUNNER_OS:-unknown}"
+          echo "RUNNER_ARCH=${RUNNER_ARCH:-unknown}"
+          echo "RUNNER_NAME=${RUNNER_NAME:-unknown}"
+          echo "===== PUBLIC IP AND APPROXIMATE GEOLOCATION ====="
+          curl --fail --silent --show-error --max-time 15 https://ipinfo.io/json || {
+            echo "ipinfo lookup failed; checking public IP only"
+            curl --silent --show-error --max-time 15 https://api.ipify.org || true
+            echo
+          }
+          echo "===== BINANCE REACHABILITY (NO AUTH / NO ORDERS) ====="
+          curl --silent --show-error --max-time 15 -o /tmp/binance-response.txt -w "HTTP_STATUS=%{http_code}\nREMOTE_IP=%{remote_ip}\n" https://api.binance.com/api/v3/ping || true
+          cat /tmp/binance-response.txt 2>/dev/null || true
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
