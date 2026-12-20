@@ -367,6 +367,42 @@ def account_balances():
     data = private("/api/v3/account", {"omitZeroBalances": "true"})
     return {x["asset"]: dec(x["free"]) for x in data.get("balances", [])}
 
+def read_only_wallet_snapshot(fiat):
+    """Read Binance Spot wallet balances only; never places or modifies orders."""
+    if not KEY or not SECRET:
+        return {
+            "available": False, "status": "API_KEYS_NOT_CONFIGURED",
+            "total_usdt": None, "free_usdt": None, "locked_usdt": None,
+            "usdt_inr": safe_float(fiat.get("mid")) if fiat.get("available") else None,
+            "total_inr": None, "free_inr": None, "locked_inr": None,
+            "updated_at": iso(), "error": "Add BINANCE_API_KEY and BINANCE_API_SECRET GitHub Actions secrets."
+        }
+    try:
+        data = private("/api/v3/account", {"omitZeroBalances": "true"})
+        balances = data.get("balances", [])
+        usdt = next((x for x in balances if x.get("asset") == "USDT"), {})
+        free = dec(usdt.get("free", "0"))
+        locked = dec(usdt.get("locked", "0"))
+        total = free + locked
+        rate = safe_float(fiat.get("mid")) if fiat.get("available") else 0.0
+        return {
+            "available": True, "status": "READ_ONLY_CONNECTED",
+            "total_usdt": str(total), "free_usdt": str(free),
+            "locked_usdt": str(locked), "usdt_inr": rate or None,
+            "total_inr": round(float(total) * rate, 2) if rate > 0 else None,
+            "free_inr": round(float(free) * rate, 2) if rate > 0 else None,
+            "locked_inr": round(float(locked) * rate, 2) if rate > 0 else None,
+            "updated_at": iso(), "error": None
+        }
+    except Exception as exc:
+        return {
+            "available": False, "status": "ACCOUNT_READ_ERROR",
+            "total_usdt": None, "free_usdt": None, "locked_usdt": None,
+            "usdt_inr": safe_float(fiat.get("mid")) if fiat.get("available") else None,
+            "total_inr": None, "free_inr": None, "locked_inr": None,
+            "updated_at": iso(), "error": type(exc).__name__ + ": " + str(exc)[:200]
+        }
+
 def symbol_filters(symbol):
     if symbol in _filter_cache:
         return _filter_cache[symbol]
@@ -595,6 +631,9 @@ def run_session():
             if LIVE_ENABLED and (os.getenv("EMERGENCY_STOP", "false").lower() == "true" or STOP_FILE.exists()):
                 raise BinanceError("Emergency stop detected; leaving loop and attempting safe session square-off.")
             fiat = get_fiat_usdt_inr()
+            # Signed account endpoint is used strictly for balance display in market-test mode.
+            # No order endpoint is called unless the separate live-execution gate is enabled.
+            state["account_balance"] = read_only_wallet_snapshot(fiat)
             tickers = get_market_snapshot()
             results = []
             price_map = {}
