@@ -199,7 +199,7 @@ def close_position(state, pos, qty, reason):
     pos["quantity"] = max(0,pos["quantity"]-filled)
     pos["realised_quote"] = pos.get("realised_quote",0)+realised
     state["trades"].append({"symbol":pos["symbol"],"side":"SELL","reason":reason,
-                            "qty":filled,"price":price,"commission":fee,
+                            "qty":filled,"price":price,"realised_quote":realised,"commission":fee,
                             "commission_asset":fee_asset,"time":iso(),"order_id":order.get("orderId")})
     if pos["quantity"] <= max(1e-12, filled*1e-8):
         state["cooldowns"][pos["symbol"]] = iso(now()+timedelta(hours=COOLDOWN_HOURS)) if reason.startswith("STOP") else None
