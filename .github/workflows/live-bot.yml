@@ -28,7 +28,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      - name: Run same strategy in public market-data-only mode
+      - name: Run bot and publish dashboard state every minute
         env:
           MARKET_DATA_ONLY: "true"
           LIVE_TRADING_ENABLED: "false"
@@ -37,13 +37,28 @@ jobs:
           CHECK_INTERVAL: "15"
           BINANCE_API_KEY: ${{ secrets.BINANCE_API_KEY }}
           BINANCE_PRIVATE_KEY: ${{ secrets.BINANCE_PRIVATE_KEY }}
-        run: python -u bot.py
-      - name: Publish dashboard state
-        if: always()
+        shell: bash
         run: |
+          set -uo pipefail
+          python -u bot.py &
+          BOT_PID=$!
+          BOT_EXIT=0
+
+          while kill -0 "$BOT_PID" 2>/dev/null; do
+            sleep 60
+            git add data/state.json
+            if ! git diff --cached --quiet; then
+              git commit -m "Refresh live Binance wallet and market dashboard"
+              git pull --rebase --autostash origin main
+              git push origin HEAD:main
+            fi
+          done
+
+          wait "$BOT_PID" || BOT_EXIT=$?
           git add data/state.json
           if ! git diff --cached --quiet; then
-            git commit -m "Update Binance strategy market data"
+            git commit -m "Final Binance dashboard state"
+            git pull --rebase --autostash origin main
+            git push origin HEAD:main
           fi
-          git pull --rebase --autostash origin main
-          git push origin HEAD:main
+          exit "$BOT_EXIT"
