@@ -30,6 +30,9 @@ MIN_QUOTE_VOLUME = 1_000_000
 EXCLUDED = {"USDC","FDUSD","TUSD","USDP","DAI","BUSD","EUR","USDT","UST"}
 STOP_FILE = Path("STOP")
 
+class RestrictedLocationError(RuntimeError):
+    """Binance rejected this runner because of regional eligibility."""
+
 def now():
     return datetime.now(timezone.utc)
 
@@ -75,6 +78,11 @@ def http_json(path, params=None, signed=False, method="GET"):
             return json.loads(res.read().decode())
     except urllib.error.HTTPError as e:
         detail = e.read().decode(errors="replace")[:500]
+        if e.code == 451:
+            raise RestrictedLocationError(
+                "Binance HTTP 451: this runner IP/location is not eligible for this Binance endpoint. "
+                "Stopping immediately; no VPN/proxy bypass will be attempted. Response: " + detail
+            ) from e
         raise RuntimeError(f"Binance HTTP {e.code}: {detail}") from e
 
 def public(path, params=None):
@@ -82,6 +90,22 @@ def public(path, params=None):
 
 def signed(path, params=None, method="GET"):
     return http_json(path, params, signed=True, method=method)
+
+def connectivity_check():
+    """Check public Spot Testnet reachability before starting the strategy."""
+    print("CONNECTIVITY CHECK: testing Binance Spot Testnet public API...")
+    ping = public("/api/v3/ping")
+    if ping != {}:
+        raise RuntimeError(f"Unexpected Testnet ping response: {ping!r}")
+    server = public("/api/v3/time")
+    if not isinstance(server, dict) or not server.get("serverTime"):
+        raise RuntimeError(f"Unexpected Testnet server-time response: {server!r}")
+    print("CONNECTIVITY OK: Binance Spot Testnet public API reachable; serverTime=", server["serverTime"])
+    print("AUTH CHECK: validating Testnet API credentials...")
+    acct = signed("/api/v3/account", {"omitZeroBalances": "true"})
+    if not isinstance(acct, dict) or "balances" not in acct:
+        raise RuntimeError("Unexpected Testnet account response; credentials were not confirmed.")
+    print("AUTH OK: Testnet API key accepted; account endpoint responded.")
 
 def ema(values, period):
     if len(values) < period: return []
@@ -246,13 +270,21 @@ def main():
         raise SystemExit("SAFETY HALT: Live trading is not implemented or enabled.")
     if not API_KEY or not API_SECRET:
         raise SystemExit("Add BINANCE_TESTNET_API_KEY and BINANCE_TESTNET_API_SECRET as GitHub Actions secrets.")
+    print("BINANCE SPOT MOMENTUM BOT — TESTNET ONLY — REAL ORDERS DISABLED")
+    try:
+        connectivity_check()
+    except RestrictedLocationError as exc:
+        print("FATAL LOCATION RESTRICTION:", str(exc))
+        raise SystemExit(2)
+    except Exception as exc:
+        print("FATAL CONNECTIVITY/AUTH CHECK:", type(exc).__name__, str(exc)[:500])
+        raise SystemExit(2)
     state=load_state()
     start=now()
     end=start+timedelta(hours=SESSION_HOURS)
     state["mode"]="BINANCE_SPOT_TESTNET_ONLY"
     state["session_started"]=iso(start)
     save_state(state)
-    print("BINANCE SPOT MOMENTUM BOT — TESTNET ONLY — REAL ORDERS DISABLED")
     while now()<end:
         if STOP_FILE.exists() or os.getenv("EMERGENCY_STOP","false").lower()=="true":
             print("EMERGENCY STOP requested; stopping new entries.")
@@ -302,6 +334,10 @@ def main():
                     save_state(state)
                     print("BUY",chosen["symbol"],"qty",qty,"avg",avg,"fee",fee,fee_asset)
             print(iso(),"positions",len(state["positions"]),"BTC_BEARISH",bearish)
+        except RestrictedLocationError as exc:
+            print("FATAL LOCATION RESTRICTION:", str(exc))
+            print("STOPPING BOT: Binance rejected this runner location; no further requests will be sent.")
+            break
         except Exception as exc:
             print("LOOP ERROR:",type(exc).__name__,str(exc)[:400])
         time.sleep(CHECK_SECONDS)
