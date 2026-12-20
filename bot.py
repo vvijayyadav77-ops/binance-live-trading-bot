@@ -110,7 +110,7 @@ def request(path, params=None, signed=False, method="GET"):
         p["recvWindow"] = 5000
         query = urllib.parse.urlencode(p)
         try:
-            signature = base64.b64encode(PRIVATE_KEY.sign(query.encode("ascii"))).decode("ascii")
+            signature = PRIVATE_KEY.sign(query.encode("ascii")).hex()
         except Exception as exc:
             raise BinanceError("Ed25519 request signing failed.") from exc
         query += "&signature=" + urllib.parse.quote(signature, safe="")
@@ -385,7 +385,7 @@ def read_only_wallet_snapshot(fiat):
     if not KEY or PRIVATE_KEY is None:
         return {
             "available": False, "status": "API_KEYS_NOT_CONFIGURED",
-            "total_usdt": None, "free_usdt": None, "locked_usdt": None,
+            "total_usdt": None, "free_usdt": None, "locked_usdt": None, "assets": [],
             "usdt_inr": safe_float(fiat.get("mid")) if fiat.get("available") else None,
             "total_inr": None, "free_inr": None, "locked_inr": None,
             "updated_at": iso(), "error": "Add BINANCE_API_KEY and BINANCE_PRIVATE_KEY GitHub Actions secrets."
@@ -401,7 +401,9 @@ def read_only_wallet_snapshot(fiat):
         return {
             "available": True, "status": "READ_ONLY_CONNECTED",
             "total_usdt": str(total), "free_usdt": str(free),
-            "locked_usdt": str(locked), "usdt_inr": rate or None,
+            "locked_usdt": str(locked),
+            "assets": [{ "asset": x.get("asset"), "free": x.get("free", "0"), "locked": x.get("locked", "0") } for x in balances if dec(x.get("free", "0")) + dec(x.get("locked", "0")) > 0],
+            "usdt_inr": rate or None,
             "total_inr": round(float(total) * rate, 2) if rate > 0 else None,
             "free_inr": round(float(free) * rate, 2) if rate > 0 else None,
             "locked_inr": round(float(locked) * rate, 2) if rate > 0 else None,
