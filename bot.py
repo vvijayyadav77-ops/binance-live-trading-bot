@@ -100,38 +100,96 @@ def http_json(url, timeout=20, payload=None, headers=None):
             ) from exc
         raise BinanceError(f"HTTP {exc.code}: {body}") from exc
 
+# Binance signed-request clock correction. Use server time rather than
+# trusting the GitHub runner/device clock, which may drift.
+_SERVER_TIME_OFFSET_MS = 0
+_SERVER_TIME_SYNCED_AT = 0.0
+_SERVER_TIME_REFRESH_SECONDS = 30
+_RECV_WINDOW_MS = 10000
+
+def sync_binance_time(force=False):
+    """Refresh the local clock offset using Binance server time and RTT midpoint."""
+    global _SERVER_TIME_OFFSET_MS, _SERVER_TIME_SYNCED_AT
+    monotonic_now = time.monotonic()
+    if (not force and _SERVER_TIME_SYNCED_AT
+            and monotonic_now - _SERVER_TIME_SYNCED_AT < _SERVER_TIME_REFRESH_SECONDS):
+        return _SERVER_TIME_OFFSET_MS
+
+    url = PRIVATE_BASE_URL + "/api/v3/time"
+    headers = {"User-Agent": "BinanceConstitutionLiveBot/1.1", "Accept": "application/json"}
+    started_ms = int(time.time() * 1000)
+    req = urllib.request.Request(url, headers=headers, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=10) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        finished_ms = int(time.time() * 1000)
+        server_ms = int(payload["serverTime"])
+        midpoint_ms = (started_ms + finished_ms) // 2
+        _SERVER_TIME_OFFSET_MS = server_ms - midpoint_ms
+        _SERVER_TIME_SYNCED_AT = time.monotonic()
+        print("BINANCE TIME SYNC: offset_ms=", _SERVER_TIME_OFFSET_MS,
+              "rtt_ms=", finished_ms - started_ms)
+        return _SERVER_TIME_OFFSET_MS
+    except Exception as exc:
+        _SERVER_TIME_SYNCED_AT = 0.0
+        raise BinanceError("Could not synchronize Binance server time: " + str(exc)[:200]) from exc
+
 def request(path, params=None, signed=False, method="GET"):
-    p = dict(params or {})
+    base_url = PRIVATE_BASE_URL if signed else PUBLIC_BASE_URL
     headers = {"User-Agent": "BinanceConstitutionLiveBot/1.1"}
     if signed:
         if not KEY or PRIVATE_KEY is None:
             raise BinanceError("Missing BINANCE_API_KEY / BINANCE_PRIVATE_KEY (Ed25519).")
-        p["timestamp"] = int(time.time() * 1000)
-        p["recvWindow"] = 5000
-        query = urllib.parse.urlencode(p)
-        try:
-            signature = PRIVATE_KEY.sign(query.encode("ascii")).hex()
-        except Exception as exc:
-            raise BinanceError("Ed25519 request signing failed.") from exc
-        query += "&signature=" + urllib.parse.quote(signature, safe="")
         headers["X-MBX-APIKEY"] = KEY
+        # Retry exactly once only when Binance explicitly rejects the timestamp.
+        for attempt in range(2):
+            sync_binance_time(force=(attempt > 0))
+            p = dict(params or {})
+            p["timestamp"] = int(time.time() * 1000) + _SERVER_TIME_OFFSET_MS
+            p["recvWindow"] = _RECV_WINDOW_MS
+            query = urllib.parse.urlencode(p)
+            try:
+                signature = PRIVATE_KEY.sign(query.encode("ascii")).hex()
+            except Exception as exc:
+                raise BinanceError("Ed25519 request signing failed.") from exc
+            signed_query = query + "&signature=" + urllib.parse.quote(signature, safe="")
+            url = base_url + path + (("?" + signed_query) if signed_query else "")
+            data = b"" if method in ("POST", "PUT", "DELETE") else None
+            req = urllib.request.Request(url, data=data, headers=headers, method=method)
+            try:
+                with urllib.request.urlopen(req, timeout=20) as response:
+                    return json.loads(response.read().decode("utf-8"))
+            except urllib.error.HTTPError as exc:
+                body = exc.read().decode(errors="replace")[:500]
+                if exc.code == 451:
+                    raise RestrictedLocationError(
+                        "Binance HTTP 451: this runner location is not eligible. "
+                        "Stopping without VPN/proxy bypass."
+                    ) from exc
+                try:
+                    error_payload = json.loads(body)
+                except Exception:
+                    error_payload = {}
+                if error_payload.get("code") == -1021 and attempt == 0:
+                    print("BINANCE TIMESTAMP REJECTED; RESYNCING CLOCK AND RETRYING ONCE.")
+                    continue
+                raise BinanceError(f"Binance HTTP {exc.code}: {body}") from exc
+        raise BinanceError("Binance timestamp synchronization retry failed.")
     else:
-        query = urllib.parse.urlencode(p)
-    base_url = PRIVATE_BASE_URL if signed else PUBLIC_BASE_URL
-    url = base_url + path + (("?" + query) if query else "")
-    data = b"" if signed and method in ("POST", "PUT", "DELETE") else None
-    req = urllib.request.Request(url, data=data, headers=headers, method=method)
-    try:
-        with urllib.request.urlopen(req, timeout=20) as response:
-            return json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        body = exc.read().decode(errors="replace")[:500]
-        if exc.code == 451:
-            raise RestrictedLocationError(
-                "Binance HTTP 451: this runner location is not eligible. "
-                "Stopping without VPN/proxy bypass."
-            ) from exc
-        raise BinanceError(f"Binance HTTP {exc.code}: {body}") from exc
+        query = urllib.parse.urlencode(dict(params or {}))
+        url = base_url + path + (("?" + query) if query else "")
+        req = urllib.request.Request(url, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=20) as response:
+                return json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            body = exc.read().decode(errors="replace")[:500]
+            if exc.code == 451:
+                raise RestrictedLocationError(
+                    "Binance HTTP 451: this runner location is not eligible. "
+                    "Stopping without VPN/proxy bypass."
+                ) from exc
+            raise BinanceError(f"Binance HTTP {exc.code}: {body}") from exc
 
 def public(path, params=None):
     return request(path, params, signed=False)
