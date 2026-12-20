@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent
 STATE_FILE = ROOT / "data" / "state.json"
 STOP_FILE = ROOT / "STOP"
 PUBLIC_BASE_URL = "https://data-api.binance.vision"
-PRIVATE_BASE_URL = "https://api.binance.com"
+PRIVATE_BASE_URL = "https://api-gcp.binance.com"
 P2P_URL = "https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search"
 
 KEY = os.getenv("BINANCE_API_KEY", "")
@@ -130,6 +130,14 @@ def sync_binance_time(force=False):
         print("BINANCE TIME SYNC: offset_ms=", _SERVER_TIME_OFFSET_MS,
               "rtt_ms=", finished_ms - started_ms)
         return _SERVER_TIME_OFFSET_MS
+    except urllib.error.HTTPError as exc:
+        _SERVER_TIME_SYNCED_AT = 0.0
+        if exc.code == 451:
+            raise RestrictedLocationError(
+                "Binance HTTP 451 from the official account API endpoint. This runner location is not eligible; no VPN/proxy bypass attempted."
+            ) from exc
+        body = exc.read().decode(errors="replace")[:300]
+        raise BinanceError("Could not synchronize Binance server time: HTTP " + str(exc.code) + ": " + body) from exc
     except Exception as exc:
         _SERVER_TIME_SYNCED_AT = 0.0
         raise BinanceError("Could not synchronize Binance server time: " + str(exc)[:200]) from exc
