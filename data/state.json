@@ -10,15 +10,15 @@
     "all": [
       {
         "symbol": "VETUSDT",
-        "price": 0.004723,
+        "price": 0.004729,
         "rsi": 67.33354662729757,
         "ema9": 0.00468843306868397,
         "ema21": 0.004656234560661042,
         "macd": "BULLISH",
         "macd_histogram": 4.2770434913263205e-06,
         "volume_ratio": 3.4384690513921017,
-        "change_pct": 6.686,
-        "quote_volume_usdt": 4454899.8707158,
+        "change_pct": 6.701,
+        "quote_volume_usdt": 4454497.469422,
         "score": 15.425399517856558,
         "buy_pass": true,
         "signal": "BUY PASS",
@@ -30,7 +30,7 @@
           "volume_confirmation": true
         },
         "reason": "ALL_ENTRY_RULES_PASSED",
-        "price_inr_reference": 0.4849104099999999,
+        "price_inr_reference": 0.48545549499999996,
         "btc_market_bearish": false
       },
       {
@@ -43,7 +43,7 @@
         "macd_histogram": 8.986372189742894e-06,
         "volume_ratio": 2.31581226242847,
         "change_pct": -9.333,
-        "quote_volume_usdt": 1983607.92101,
+        "quote_volume_usdt": 1982952.49122,
         "score": 8.544202186285442,
         "buy_pass": true,
         "signal": "BUY PASS",
@@ -55,20 +55,20 @@
           "volume_confirmation": true
         },
         "reason": "ALL_ENTRY_RULES_PASSED",
-        "price_inr_reference": 0.6981559999999999,
+        "price_inr_reference": 0.698054,
         "btc_market_bearish": false
       },
       {
         "symbol": "ALGOUSDT",
-        "price": 0.1081,
+        "price": 0.1084,
         "rsi": 54.06929043983542,
         "ema9": 0.10822787197977171,
         "ema21": 0.10806235621989922,
         "macd": "BULLISH",
         "macd_histogram": 9.240097522672056e-05,
         "volume_ratio": 2.392393029742521,
-        "change_pct": 3.643,
-        "quote_volume_usdt": 5262406.6312,
+        "change_pct": 3.931,
+        "quote_volume_usdt": 5262633.9803,
         "score": 8.01991957021961,
         "buy_pass": true,
         "signal": "BUY PASS",
@@ -80,20 +80,20 @@
           "volume_confirmation": true
         },
         "reason": "ALL_ENTRY_RULES_PASSED",
-        "price_inr_reference": 11.098626999999999,
+        "price_inr_reference": 11.127801999999999,
         "btc_market_bearish": false
       },
       {
         "symbol": "LUNAUSDT",
-        "price": 0.032,
+        "price": 0.03232,
         "rsi": 74.2016773065348,
         "ema9": 0.030288649402827977,
         "ema21": 0.029084550025948376,
         "macd": "BULLISH",
         "macd_histogram": 0.0004882245391406802,
         "volume_ratio": 3.3576572441096344,
-        "change_pct": 15.274,
-        "quote_volume_usdt": 1749019.0054187,
+        "change_pct": 16.427,
+        "quote_volume_usdt": 1803040.211351,
         "score": 49.4051964399788,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -105,20 +105,20 @@
           "volume_confirmation": true
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 3.2854399999999995,
+        "price_inr_reference": 3.3178096000000004,
         "btc_market_bearish": false
       },
       {
         "symbol": "RESOLVUSDT",
-        "price": 0.01209,
+        "price": 0.01214,
         "rsi": 59.477740962547955,
         "ema9": 0.011892356193944444,
         "ema21": 0.011786520379362767,
         "macd": "BULLISH",
         "macd_histogram": 9.274968091849448e-06,
         "volume_ratio": 0.7111763531228976,
-        "change_pct": 34.035,
-        "quote_volume_usdt": 11857649.347661,
+        "change_pct": 34.739,
+        "quote_volume_usdt": 11866058.071906,
         "score": 12.375634111251085,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -130,7 +130,7 @@
           "volume_confirmation": false
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 1.2412803,
+        "price_inr_reference": 1.2462317,
         "btc_market_bearish": false
       },
       {
@@ -143,7 +143,7 @@
         "macd_histogram": 0.0006706800425152675,
         "volume_ratio": 6.867581737913561,
         "change_pct": -2.128,
-        "quote_volume_usdt": 1317179.48294,
+        "quote_volume_usdt": 1317193.4283,
         "score": 11.675757715654038,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -155,20 +155,20 @@
           "volume_confirmation": true
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 51.95101999999999,
+        "price_inr_reference": 51.94343,
         "btc_market_bearish": false
       },
       {
         "symbol": "STRKUSDT",
-        "price": 0.05047,
+        "price": 0.05044,
         "rsi": 47.42157390342048,
         "ema9": 0.05084682154592404,
         "ema21": 0.05060343347631462,
         "macd": "BULLISH",
         "macd_histogram": 2.714787670928811e-05,
         "volume_ratio": 0.9748083144379797,
-        "change_pct": 10.1,
-        "quote_volume_usdt": 23744303.619159,
+        "change_pct": 10.469,
+        "quote_volume_usdt": 23752403.8484438,
         "score": 8.13040986097334,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -180,7 +180,7 @@
           "volume_confirmation": false
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 5.1817549,
+        "price_inr_reference": 5.1779182,
         "btc_market_bearish": false
       },
       {
@@ -192,8 +192,8 @@
         "macd": "BULLISH",
         "macd_histogram": 0.005168090992597921,
         "volume_ratio": 1.9758721725947044,
-        "change_pct": -2.026,
-        "quote_volume_usdt": 4782756.64185,
+        "change_pct": -2.048,
+        "quote_volume_usdt": 4783594.59817,
         "score": 5.716018277376191,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -205,7 +205,7 @@
           "volume_confirmation": true
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 4518.506699999999,
+        "price_inr_reference": 4517.84655,
         "btc_market_bearish": false
       },
       {
@@ -217,8 +217,8 @@
         "macd": "BULLISH",
         "macd_histogram": 0.05617226104232137,
         "volume_ratio": 1.962278835306382,
-        "change_pct": 1.27,
-        "quote_volume_usdt": 2880888.7853,
+        "change_pct": 1.146,
+        "quote_volume_usdt": 2880752.75973,
         "score": 5.559608233590447,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -230,20 +230,20 @@
           "volume_confirmation": true
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 12684.878499999999,
+        "price_inr_reference": 12683.02525,
         "btc_market_bearish": false
       },
       {
         "symbol": "MUBARAKUSDT",
-        "price": 0.02885,
+        "price": 0.02875,
         "rsi": 58.107413061163854,
         "ema9": 0.028691431274021597,
         "ema21": 0.028655801051761094,
         "macd": "BEARISH",
         "macd_histogram": -1.8710466109168232e-05,
         "volume_ratio": 1.321163202712413,
-        "change_pct": -1.704,
-        "quote_volume_usdt": 2195335.651095,
+        "change_pct": -2.211,
+        "quote_volume_usdt": 2189345.915433,
         "score": 4.791083072928865,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -255,20 +255,20 @@
           "volume_confirmation": true
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 2.9620295,
+        "price_inr_reference": 2.95133125,
         "btc_market_bearish": false
       },
       {
         "symbol": "NVDABUSDT",
-        "price": 139.43,
+        "price": 139.39,
         "rsi": 50.22121302829891,
         "ema9": 139.39910427522506,
         "ema21": 139.3712308541731,
         "macd": "BULLISH",
         "macd_histogram": 0.03668791395877231,
         "volume_ratio": 1.4677038386616112,
-        "change_pct": -0.98,
-        "quote_volume_usdt": 4071894.36774,
+        "change_pct": -0.966,
+        "quote_volume_usdt": 4076747.64597,
         "score": 4.6464624084427815,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -280,20 +280,20 @@
           "volume_confirmation": true
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 14315.2781,
+        "price_inr_reference": 14309.08045,
         "btc_market_bearish": false
       },
       {
         "symbol": "LTCUSDT",
-        "price": 43.69,
+        "price": 43.81,
         "rsi": 58.677892107156126,
         "ema9": 43.739824457250805,
         "ema21": 43.662522499854575,
         "macd": "BEARISH",
         "macd_histogram": -0.006167427659069649,
         "volume_ratio": 0.6228659123344342,
-        "change_pct": 1.158,
-        "quote_volume_usdt": 12946622.34687,
+        "change_pct": 1.412,
+        "quote_volume_usdt": 12934075.62039,
         "score": 3.950068286575185,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -305,20 +305,20 @@
           "volume_confirmation": false
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 4485.652299999999,
+        "price_inr_reference": 4497.31555,
         "btc_market_bearish": false
       },
       {
         "symbol": "BTCUSDT",
-        "price": 46467.86,
+        "price": 46470.64,
         "rsi": 56.047486570490946,
         "ema9": 46440.15482461033,
         "ema21": 46437.228980469954,
         "macd": "BULLISH",
         "macd_histogram": 39.97847363002613,
         "volume_ratio": 0.9640941052795223,
-        "change_pct": -1.554,
-        "quote_volume_usdt": 699266783.6021738,
+        "change_pct": -1.628,
+        "quote_volume_usdt": 699369347.8888983,
         "score": 3.793568971737037,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -330,7 +330,7 @@
           "volume_confirmation": false
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 4770855.186199999,
+        "price_inr_reference": 4770443.5492,
         "btc_market_bearish": false
       },
       {
@@ -355,20 +355,20 @@
           "volume_confirmation": true
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 12.371734999999997,
+        "price_inr_reference": 12.3699275,
         "btc_market_bearish": false
       },
       {
         "symbol": "牛来USDT",
-        "price": 0.03588,
+        "price": 0.03615,
         "rsi": 59.084503596367504,
         "ema9": 0.035738733197967124,
         "ema21": 0.03567579449743772,
         "macd": "BEARISH",
         "macd_histogram": -8.373949375304997e-06,
         "volume_ratio": 0.39623996498701786,
-        "change_pct": 2.339,
-        "quote_volume_usdt": 1647435.10459,
+        "change_pct": 2.991,
+        "quote_volume_usdt": 1648091.27632,
         "score": 3.5108900821530495,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -380,7 +380,7 @@
           "volume_confirmation": false
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 3.6837996,
+        "price_inr_reference": 3.71097825,
         "btc_market_bearish": false
       },
       {
@@ -393,7 +393,7 @@
         "macd_histogram": -0.002454574493264675,
         "volume_ratio": 1.3579405588083946,
         "change_pct": 1.925,
-        "quote_volume_usdt": 1834439.2806,
+        "quote_volume_usdt": 1834358.3574,
         "score": 3.454287838635924,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -405,20 +405,20 @@
           "volume_confirmation": true
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 3425.0711999999994,
+        "price_inr_reference": 3424.5708,
         "btc_market_bearish": false
       },
       {
         "symbol": "TRXUSDT",
-        "price": 0.2807,
+        "price": 0.2806,
         "rsi": 49.34128121784977,
         "ema9": 0.2806327066031984,
         "ema21": 0.28067206579538295,
         "macd": "BULLISH",
         "macd_histogram": 4.35393721737898e-05,
         "volume_ratio": 0.9727934237899922,
-        "change_pct": -0.813,
-        "quote_volume_usdt": 16486545.11126,
+        "change_pct": -0.883,
+        "quote_volume_usdt": 16484381.83963,
         "score": 3.412650908472473,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -430,20 +430,20 @@
           "volume_confirmation": false
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 28.819468999999998,
+        "price_inr_reference": 28.804993000000003,
         "btc_market_bearish": false
       },
       {
         "symbol": "FETUSDT",
-        "price": 0.084,
+        "price": 0.0838,
         "rsi": 49.73968454101271,
         "ema9": 0.08401726206807883,
         "ema21": 0.08415818711633223,
         "macd": "BULLISH",
         "macd_histogram": 2.5061586519121868e-05,
         "volume_ratio": 0.9169382956101119,
-        "change_pct": -7.692,
-        "quote_volume_usdt": 14304798.16338,
+        "change_pct": -8.114,
+        "quote_volume_usdt": 14330683.07838,
         "score": 3.320860818270859,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -455,20 +455,20 @@
           "volume_confirmation": false
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 8.624279999999999,
+        "price_inr_reference": 8.602489,
         "btc_market_bearish": false
       },
       {
         "symbol": "ETHUSDT",
-        "price": 1536.61,
+        "price": 1536.93,
         "rsi": 53.07194421429542,
         "ema9": 1534.427677535499,
         "ema21": 1535.3883754814783,
         "macd": "BULLISH",
         "macd_histogram": 1.7864288351499873,
         "volume_ratio": 0.7553790911957471,
-        "change_pct": -1.654,
-        "quote_volume_usdt": 359668339.222188,
+        "change_pct": -1.742,
+        "quote_volume_usdt": 359517377.993108,
         "score": 3.1643553931062653,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -480,7 +480,7 @@
           "volume_confirmation": false
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 157763.74869999997,
+        "price_inr_reference": 157773.54915,
         "btc_market_bearish": false
       },
       {
@@ -492,8 +492,8 @@
         "macd": "BULLISH",
         "macd_histogram": 0.0010091711824139643,
         "volume_ratio": 0.3511235821127795,
-        "change_pct": 0.0,
-        "quote_volume_usdt": 2833861.31549,
+        "change_pct": 0.288,
+        "quote_volume_usdt": 2829718.24616,
         "score": 3.105285955563049,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -505,20 +505,20 @@
           "volume_confirmation": false
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 179.05647999999997,
+        "price_inr_reference": 179.03032,
         "btc_market_bearish": false
       },
       {
         "symbol": "TRUMPUSDT",
-        "price": 0.752,
+        "price": 0.751,
         "rsi": 43.1769734988707,
         "ema9": 0.7496379048651547,
         "ema21": 0.7513918222885708,
         "macd": "BEARISH",
         "macd_histogram": -3.780507882154491e-05,
         "volume_ratio": 1.4667819911418123,
-        "change_pct": -4.689,
-        "quote_volume_usdt": 4419736.995191,
+        "change_pct": -4.937,
+        "quote_volume_usdt": 4419408.842373,
         "score": 3.0924126572271597,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -530,7 +530,7 @@
           "volume_confirmation": true
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 77.20783999999999,
+        "price_inr_reference": 77.093905,
         "btc_market_bearish": false
       },
       {
@@ -542,8 +542,8 @@
         "macd": "BULLISH",
         "macd_histogram": 2.684022067952007e-06,
         "volume_ratio": 0.7516337498564235,
-        "change_pct": -0.002,
-        "quote_volume_usdt": 23012395.68852,
+        "change_pct": -0.001,
+        "quote_volume_usdt": 22999600.62252,
         "score": 3.0326085315906015,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -555,7 +555,7 @@
           "volume_confirmation": false
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 102.73262869999999,
+        "price_inr_reference": 102.71761955,
         "btc_market_bearish": false
       },
       {
@@ -567,8 +567,8 @@
         "macd": "BULLISH",
         "macd_histogram": 0.001358357574248138,
         "volume_ratio": 0.9526161941856172,
-        "change_pct": -2.4,
-        "quote_volume_usdt": 5369712.18725,
+        "change_pct": -2.447,
+        "quote_volume_usdt": 5373018.37712,
         "score": 3.0113176960553663,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -580,12 +580,12 @@
           "volume_confirmation": false
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 613.86393,
+        "price_inr_reference": 613.7742450000001,
         "btc_market_bearish": false
       },
       {
         "symbol": "HBARUSDT",
-        "price": 0.04705,
+        "price": 0.04704,
         "rsi": 38.97629962988048,
         "ema9": 0.047145787829341534,
         "ema21": 0.04727060519544194,
@@ -593,7 +593,7 @@
         "macd_histogram": 7.159345086780674e-06,
         "volume_ratio": 0.9896908770290433,
         "change_pct": -2.568,
-        "quote_volume_usdt": 7673740.21735,
+        "quote_volume_usdt": 7676757.37486,
         "score": 2.9793817540580867,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -605,7 +605,7 @@
           "volume_confirmation": false
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 4.8306235,
+        "price_inr_reference": 4.8288912,
         "btc_market_bearish": false
       },
       {
@@ -617,8 +617,8 @@
         "macd": "BULLISH",
         "macd_histogram": 0.04375120493155375,
         "volume_ratio": 0.6035850587914819,
-        "change_pct": -2.117,
-        "quote_volume_usdt": 2189801.4244,
+        "change_pct": -2.149,
+        "quote_volume_usdt": 2189792.0734,
         "score": 2.9120934897506467,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -630,20 +630,20 @@
           "volume_confirmation": false
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 6264.9234,
+        "price_inr_reference": 6264.0081,
         "btc_market_bearish": false
       },
       {
         "symbol": "XPLUSDT",
-        "price": 0.0252,
+        "price": 0.02518,
         "rsi": 42.87438166370479,
         "ema9": 0.02521489219787819,
         "ema21": 0.02530965633589984,
         "macd": "BULLISH",
         "macd_histogram": 2.1811848316106812e-05,
         "volume_ratio": 0.8730029280522543,
-        "change_pct": -2.665,
-        "quote_volume_usdt": 3195776.434956,
+        "change_pct": -2.742,
+        "quote_volume_usdt": 3200024.514686,
         "score": 2.889724939289748,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -655,20 +655,20 @@
           "volume_confirmation": false
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 2.587284,
+        "price_inr_reference": 2.5848529,
         "btc_market_bearish": false
       },
       {
         "symbol": "BARDUSDT",
-        "price": 0.0857,
+        "price": 0.0854,
         "rsi": 23.255222127361122,
         "ema9": 0.0871721365702331,
         "ema21": 0.0881609777659887,
         "macd": "BEARISH",
         "macd_histogram": -0.0004180319115152573,
         "volume_ratio": 1.43205061432317,
-        "change_pct": 6.858,
-        "quote_volume_usdt": 8696326.98466,
+        "change_pct": 6.484,
+        "quote_volume_usdt": 8696616.1677,
         "score": 2.86410122864634,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -680,20 +680,20 @@
           "volume_confirmation": true
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 8.798818999999998,
+        "price_inr_reference": 8.766737000000001,
         "btc_market_bearish": false
       },
       {
         "symbol": "SUIUSDT",
-        "price": 0.5925,
+        "price": 0.5927,
         "rsi": 45.61315737708672,
         "ema9": 0.593641098458055,
         "ema21": 0.5944376968039676,
         "macd": "BULLISH",
         "macd_histogram": 0.00010109780190222894,
         "volume_ratio": 0.7862657142310139,
-        "change_pct": -1.135,
-        "quote_volume_usdt": 13504936.1246,
+        "change_pct": -1.2,
+        "quote_volume_usdt": 13499302.45678,
         "score": 2.853189297316364,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -705,20 +705,20 @@
           "volume_confirmation": false
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 60.83197499999999,
+        "price_inr_reference": 60.8436185,
         "btc_market_bearish": false
       },
       {
         "symbol": "BNBUSDT",
-        "price": 450.0,
+        "price": 449.8,
         "rsi": 51.66500764253526,
         "ema9": 449.82272963774955,
         "ema21": 449.9583888638595,
         "macd": "BULLISH",
         "macd_histogram": 0.25911919968979613,
         "volume_ratio": 0.6096500420484998,
-        "change_pct": -1.186,
-        "quote_volume_usdt": 28661724.8465,
+        "change_pct": -1.273,
+        "quote_volume_usdt": 28662944.664,
         "score": 2.802550466223763,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -730,7 +730,7 @@
           "volume_confirmation": false
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 46201.49999999999,
+        "price_inr_reference": 46174.219000000005,
         "btc_market_bearish": false
       },
       {
@@ -742,8 +742,8 @@
         "macd": "BEARISH",
         "macd_histogram": -8.281406776071795e-05,
         "volume_ratio": 1.396815452500384,
-        "change_pct": 3.108,
-        "quote_volume_usdt": 9320017.54065,
+        "change_pct": 3.014,
+        "quote_volume_usdt": 9308702.97997,
         "score": 2.793630905000768,
         "buy_pass": false,
         "signal": "ENTRY_RULES_NOT_MET",
@@ -755,15 +755,15 @@
           "volume_confirmation": true
         },
         "reason": "ENTRY_RULES_NOT_MET",
-        "price_inr_reference": 11.581175999999997,
+        "price_inr_reference": 11.579483999999999,
         "btc_market_bearish": false
       }
     ],
-    "updated_at": "2026-12-20T16:18:13.747550+00:00"
+    "updated_at": "2026-12-20T16:19:21.873606+00:00"
   },
   "session_started": "2026-12-20T14:56:33.299189+00:00",
   "session_ended": null,
-  "last_update": "2026-12-20T16:18:13.747639+00:00",
+  "last_update": "2026-12-20T16:19:21.873666+00:00",
   "scan_count": 100,
   "btc_market": "NOT_BEARISH",
   "market": {
@@ -779,10 +779,10 @@
       "ema21_rising": true
     },
     "usdt_inr": {
-      "buy": 102.24,
+      "buy": 102.21,
       "sell": 103.1,
-      "mid": 102.66999999999999,
-      "usdt_inr": 102.66999999999999,
+      "mid": 102.655,
+      "usdt_inr": 102.655,
       "source": "BINANCE P2P PUBLIC ADS",
       "source_url": "https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search",
       "available": true,
@@ -793,8 +793,8 @@
       "sell_ads_count": 20,
       "buy_quality": "MEDIAN_OF_BEST_5_ELIGIBLE_ADS",
       "sell_quality": "MEDIAN_OF_BEST_5_ELIGIBLE_ADS",
-      "fetched_at": "2026-12-20T16:17:20.731715+00:00",
-      "fetched_at_ist": "2026-12-20T21:47:20.731728+05:30",
+      "fetched_at": "2026-12-20T16:18:29.055092+00:00",
+      "fetched_at_ist": "2026-12-20T21:48:29.055104+05:30",
       "cache_used": false,
       "cache_age_seconds": 0,
       "error": null
@@ -805,7 +805,7 @@
     "inr_conversion_rate_type": "LIVE_P2P_AD_REFERENCE_NOT_SPOT_ORDER_BOOK",
     "inr_conversion_buy_ads": 20,
     "inr_conversion_sell_ads": 20,
-    "last_market_refresh": "2026-12-20T16:18:13.747630+00:00",
+    "last_market_refresh": "2026-12-20T16:19:21.873659+00:00",
     "scan_count": 100,
     "buy_signal_count": 3,
     "trading_mode": "MARKET_DATA_ONLY"
@@ -817,11 +817,11 @@
     "total_usdt": null,
     "free_usdt": null,
     "locked_usdt": null,
-    "usdt_inr": 102.66999999999999,
+    "usdt_inr": 102.655,
     "total_inr": null,
     "free_inr": null,
     "locked_inr": null,
-    "updated_at": "2026-12-20T16:17:20.765712+00:00",
+    "updated_at": "2026-12-20T16:18:29.099975+00:00",
     "error": "RestrictedLocationError: Binance HTTP 451: this runner location is not eligible. Stopping without VPN/proxy bypass."
   }
 }
