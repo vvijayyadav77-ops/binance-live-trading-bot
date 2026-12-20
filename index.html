@@ -1,6 +1,69 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Binance Spot Live Bot Dashboard</title><link rel="stylesheet" href="style.css"></head><body><header><div><h1>BINANCE SPOT TRADING</h1><p>LONG-ONLY · MOMENTUM · LIVE ARCHITECTURE / EXECUTION LOCKED</p></div><div id="botStatus" class="pill">LIVE EXECUTION LOCKED</div></header><main>
-<section class="grid metrics"><article><span>Account Mode</span><strong id="mode">LIVE LOCKED</strong></article><article><span>Open Positions</span><strong id="open-count">—</strong></article><article><span>Tracked Trades</span><strong id="trade-count">—</strong></article><article><span>Realised P&amp;L (USDT)</span><strong id="realised">—</strong></article><article><span>Unrealised Change</span><strong id="unrealised">—</strong></article><article><span>Live USD → INR</span><strong id="rate">Loading…</strong></article></section>
-<section class="panel"><h2>Market &amp; INR Conversion</h2><div class="grid info"><div><label>BTC Market</label><b id="btc">—</b></div><div><label>USD/INR Mid-Market</label><b id="rate2">—</b></div><div><label>Conversion Source</label><b id="rateSource">—</b></div><div><label>Rate Updated</label><b id="rateTime">—</b></div><div><label>Scanned Coins</label><b id="scanCount">—</b></div><div><label>Bullish Signals</label><b id="bullCount">—</b></div><div><label>Bearish Signals</label><b id="bearCount">—</b></div><div><label>Last Update</label><b id="lastUpdate">—</b></div></div><p class="notice">Execution is safety-locked. Public Binance market prices are shown in USDT; INR is an indicative USD/INR mid-market conversion, not a guaranteed USDT/INR execution rate.</p></section>
-<section class="panel"><h2>Open Position</h2><div id="position">No open position</div></section><section class="panel"><h2>Session &amp; Bot Status</h2><div class="grid info"><div><label>Session Started</label><b id="sessionStart">—</b></div><div><label>Session Ended</label><b id="sessionEnd">—</b></div><div><label>Session Status</label><b id="sessionStatus">LOCKED / WAITING</b></div><div><label>Emergency Stop</label><b id="emergency">—</b></div></div></section>
-<section class="panel"><h2>Live Watchlist — Buy / Sell Quality</h2><div class="grid watch-columns"><div><h3 class="bull-title">TOP 5 BULLISH</h3><div class="table-wrap"><table><thead><tr><th>Symbol</th><th>Price USDT</th><th>Price INR</th><th>RSI</th><th>EMA Spread</th><th>Score</th></tr></thead><tbody id="bullRows"><tr><td colspan="6">Waiting…</td></tr></tbody></table></div></div><div><h3 class="bear-title">TOP 5 BEARISH</h3><div class="table-wrap"><table><thead><tr><th>Symbol</th><th>Price USDT</th><th>Price INR</th><th>RSI</th><th>EMA Spread</th><th>Score</th></tr></thead><tbody id="bearRows"><tr><td colspan="6">Waiting…</td></tr></tbody></table></div></div></div></section>
-<section class="panel"><h2>Recent Trades</h2><div class="table-wrap"><table><thead><tr><th>Time</th><th>Side</th><th>Symbol</th><th>Quantity</th><th>Price USDT</th><th>INR Reference</th><th>Fees</th><th>Gross P&amp;L</th><th>Reason</th></tr></thead><tbody id="tradeRows"><tr><td colspan="9">No trades yet</td></tr></tbody></table></div></section><section class="panel"><h2>3-Hour Stop-Loss Cooldown</h2><div class="grid info" id="cooldownRows"><div><label>Status</label><b>No active cooldowns</b></div></div></section><footer>Binance Spot · LONG ONLY · Real-money execution remains OFF · Refresh every 10 seconds</footer></main><script src="dashboard.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Binance Market Data Monitor</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div><h1>BINANCE MARKET DATA MONITOR</h1><p>LONG-ONLY · MOMENTUM SCAN · MARKET TEST ONLY · NO ORDERS</p></div>
+  <div id="botStatus" class="pill">MARKET DATA WAITING</div>
+</header>
+<main>
+  <section class="grid metrics">
+    <article><span>Account Mode</span><strong id="mode">MARKET DATA ONLY</strong></article>
+    <article><span>Scanned Coins</span><strong id="scanCount">—</strong></article>
+    <article><span>Bullish Signals</span><strong id="bullCount">—</strong></article>
+    <article><span>Bearish Signals</span><strong id="bearCount">—</strong></article>
+    <article><span>BTC Market</span><strong id="btc">—</strong></article>
+    <article><span>Live USD → INR</span><strong id="rate">Loading…</strong></article>
+  </section>
+  <section class="panel">
+    <h2>Market &amp; INR Conversion</h2>
+    <div class="grid info">
+      <div><label>USD/INR Mid-Market</label><b id="rate2">—</b></div>
+      <div><label>Conversion Source</label><b id="rateSource">—</b></div>
+      <div><label>Rate Updated</label><b id="rateTime">—</b></div>
+      <div><label>Binance Price Feed</label><b id="priceStatus">Waiting…</b></div>
+      <div><label>Last Market Scan</label><b id="lastUpdate">—</b></div>
+      <div><label>Execution Status</label><b id="executionStatus">DISABLED — 0 ORDERS</b></div>
+      <div><label>Market Data Errors</label><b id="lastError">None</b></div>
+      <div><label>Data Refresh</label><b>Every 60 seconds</b></div>
+    </div>
+    <p class="notice">This dashboard is in market-data-only mode. It uses public Binance Spot market endpoints and a public USD/INR mid-market reference. It does not read account balances, use API keys, place orders, or enable trading.</p>
+  </section>
+  <section class="panel">
+    <h2>Open Position</h2>
+    <div id="position">Market test only — no positions are opened.</div>
+  </section>
+  <section class="panel">
+    <h2>Session &amp; Bot Status</h2>
+    <div class="grid info">
+      <div><label>Session Started (UTC)</label><b id="sessionStart">—</b></div>
+      <div><label>Session Ended (UTC)</label><b id="sessionEnd">—</b></div>
+      <div><label>Session Status</label><b id="sessionStatus">WAITING</b></div>
+      <div><label>Last Update</label><b id="lastUpdate2">—</b></div>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Live Watchlist — Buy / Sell Quality</h2>
+    <p class="muted">Bullish and bearish labels are indicator classifications only. No BUY or SELL order is sent in this test.</p>
+    <div class="watch-columns grid">
+      <div><h3 class="bull-title">TOP 5 BULLISH</h3><div class="table-wrap">
+        <table><thead><tr><th>Symbol</th><th>Price USDT</th><th>Price INR</th><th>24h %</th><th>RSI</th><th>EMA 9/21</th><th>MACD</th><th>Volume</th><th>Score</th></tr></thead><tbody id="bullRows"><tr><td colspan="9">Waiting…</td></tr></tbody></table>
+      </div></div>
+      <div><h3 class="bear-title">TOP 5 BEARISH</h3><div class="table-wrap">
+        <table><thead><tr><th>Symbol</th><th>Price USDT</th><th>Price INR</th><th>24h %</th><th>RSI</th><th>EMA 9/21</th><th>MACD</th><th>Volume</th><th>Score</th></tr></thead><tbody id="bearRows"><tr><td colspan="9">Waiting…</td></tr></tbody></table>
+      </div></div>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Recent Trades</h2>
+    <div class="table-wrap"><table><thead><tr><th>Time</th><th>Side</th><th>Symbol</th><th>Quantity</th><th>Price USDT</th><th>INR Reference</th><th>Fees</th><th>P&amp;L</th><th>Reason</th></tr></thead><tbody id="tradeRows"><tr><td colspan="9">No trades — market-only test.</td></tr></tbody></table></div>
+  </section>
+  <footer>PUBLIC MARKET DATA ONLY · REAL TRADING DISABLED · API KEYS NOT USED · ORDERS SUBMITTED: 0</footer>
+</main>
+<script src="dashboard.js"></script>
+</body></html>
