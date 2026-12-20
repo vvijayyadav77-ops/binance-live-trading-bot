@@ -15,8 +15,6 @@
   <section class="grid metrics">
     <article><span>Account Mode</span><strong id="mode">MARKET DATA ONLY</strong></article>
     <article><span>Scanned Coins</span><strong id="scanCount">—</strong></article>
-    <article><span>Bullish Signals</span><strong id="bullCount">—</strong></article>
-    <article><span>Bearish Signals</span><strong id="bearCount">—</strong></article>
     <article><span>BTC Market</span><strong id="btc">—</strong></article>
     <article><span>Live USD → INR</span><strong id="rate">Loading…</strong></article>
   </section>
@@ -49,14 +47,9 @@
   </section>
   <section class="panel">
     <h2>Live Watchlist — Buy / Sell Quality</h2>
-    <p class="muted">Bullish and bearish labels are indicator classifications only. No BUY or SELL order is sent in this test.</p>
-    <div class="watch-columns grid">
-      <div><h3 class="bull-title">TOP 5 BULLISH</h3><div class="table-wrap">
-        <table><thead><tr><th>Symbol</th><th>Price USDT</th><th>Price INR</th><th>24h %</th><th>RSI</th><th>EMA 9/21</th><th>MACD</th><th>Volume</th><th>Score</th></tr></thead><tbody id="bullRows"><tr><td colspan="9">Waiting…</td></tr></tbody></table>
-      </div></div>
-      <div><h3 class="bear-title">TOP 5 BEARISH</h3><div class="table-wrap">
-        <table><thead><tr><th>Symbol</th><th>Price USDT</th><th>Price INR</th><th>24h %</th><th>RSI</th><th>EMA 9/21</th><th>MACD</th><th>Volume</th><th>Score</th></tr></thead><tbody id="bearRows"><tr><td colspan="9">Waiting…</td></tr></tbody></table>
-      </div></div>
+    <p class="muted">BUY PASS means every long-entry momentum filter passed. WATCH / NO BUY means at least one condition failed. This is a rule-check status, not a prediction. Market-data test only — no orders are sent.</p>
+    <div class="table-wrap">
+      <table><thead><tr><th>Symbol</th><th>Binance Price (USDT)</th><th>INR Reference</th><th>Buy Quality</th></tr></thead><tbody id="watchRows"><tr><td colspan="4">Waiting for live market data…</td></tr></tbody></table>
     </div>
   </section>
   <section class="panel">
