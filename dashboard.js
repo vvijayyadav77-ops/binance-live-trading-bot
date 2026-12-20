@@ -18,6 +18,16 @@ function renderWatchlist(items){
   return "<tr><td><b>"+esc(x.symbol)+"</b></td><td>"+fmt(p,8)+" USDT</td><td>"+inr(p)+"</td><td class='"+(change>=0?"positive":"negative")+"'>"+(change>0?"+":"")+fmt(change,2)+"%</td><td>"+rsiValue+"</td><td>"+ema9+" / "+ema21+"</td><td class='"+(macd==="BULLISH"?"positive":macd==="BEARISH"?"negative":"")+"'>"+esc(macd)+"</td><td>"+volume+"</td><td class='"+(pass?"positive":"negative")+"'>"+(pass?"BUY PASS":"ENTRY_RULES_NOT_MET")+"</td></tr>";
  }).join(""):'<tr><td colspan="9">Waiting for live market data…</td></tr>';
 }
-function render(){const w=state.watchlist||{};const all=w.all||[];set("mode","MARKET DATA ONLY");set("botStatus",state.bot_status||"WAITING");set("scanCount",state.scan_count??all.length??"—");set("btc",state.btc_market||"—");set("lastUpdate",dt(state.last_update));set("lastUpdate2",dt(state.last_update));set("sessionStart",dt(state.session_started));set("sessionEnd",dt(state.session_ended));set("sessionStatus",state.session_ended?"FINISHED":state.session_started?"RUNNING":"WAITING");set("executionStatus","DISABLED — "+num(state.orders_submitted)+" ORDERS");set("lastError",state.last_error||"None");set("position","Market test only — no positions are opened.");renderWatchlist(all);$("tradeRows").innerHTML='<tr><td colspan="9">No trades — market-only test.</td></tr>'}
+function renderWallet(){
+ const b=state.account_balance||{};
+ const rate=num(b.usdt_inr);
+ const pair=(v)=>b.available&&v!=null?fmt(v,8)+" USDT / "+(rate>0?"₹"+fmt(num(v)*rate,2):"INR rate unavailable"):"—";
+ set("walletTotal",pair(b.total_usdt));
+ set("walletFree",pair(b.free_usdt));
+ set("walletLocked",pair(b.locked_usdt));
+ set("walletUpdated",dt(b.updated_at));
+ set("walletNotice",b.available?"Connected to Binance Spot wallet using read-only account permission. Trading is disabled; no orders are placed.":(b.error||"Wallet balance unavailable."));
+}
+function render(){const w=state.watchlist||{};const all=w.all||[];set("mode","MARKET DATA ONLY");set("botStatus",state.bot_status||"WAITING");set("scanCount",state.scan_count??all.length??"—");set("btc",state.btc_market||"—");set("lastUpdate",dt(state.last_update));set("lastUpdate2",dt(state.last_update));set("sessionStart",dt(state.session_started));set("sessionEnd",dt(state.session_ended));set("sessionStatus",state.session_ended?"FINISHED":state.session_started?"RUNNING":"WAITING");set("executionStatus","DISABLED — "+num(state.orders_submitted)+" ORDERS");set("lastError",state.last_error||"None");renderWallet();set("position","Market test only — no positions are opened.");renderWatchlist(all);$("tradeRows").innerHTML='<tr><td colspan="9">No trades — market-only test.</td></tr>'}
 async function refresh(){await refreshFX();try{const r=await fetch(DATA_URL+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("State HTTP "+r.status);state=await r.json();await refreshPrices();render()}catch(e){set("botStatus","DATA CONNECTION ERROR");set("lastError",e.message)}}
 refresh();setInterval(refresh,10000);
