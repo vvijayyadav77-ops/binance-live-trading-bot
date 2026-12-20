@@ -46,7 +46,7 @@ jobs:
 
           while kill -0 "$BOT_PID" 2>/dev/null; do
             sleep 60
-            git add data/state.json
+            git add -f data/state.json
             if ! git diff --cached --quiet; then
               git commit -m "Refresh live Binance wallet and market dashboard"
               git pull --rebase --autostash origin main
@@ -55,7 +55,7 @@ jobs:
           done
 
           wait "$BOT_PID" || BOT_EXIT=$?
-          git add data/state.json
+          git add -f data/state.json
           if ! git diff --cached --quiet; then
             git commit -m "Final Binance dashboard state"
             git pull --rebase --autostash origin main
