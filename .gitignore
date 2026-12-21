@@ -1,5 +1,10 @@
 __pycache__/
-*.pyc
+*.py[cod]
 STOP
 data/
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+logs/
