@@ -3,72 +3,74 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Binance Market Data Monitor</title>
+  <meta name="theme-color" content="#070b18">
+  <title>Binance Mobile Trading Monitor</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <div><h1>BINANCE MARKET DATA MONITOR</h1><p>LONG-ONLY · MOMENTUM SCAN · MARKET TEST ONLY · NO ORDERS</p></div>
-  <div id="botStatus" class="pill">MARKET DATA WAITING</div>
+  <div><h1>BINANCE MOBILE MONITOR</h1><p>TERMUX LOCAL SERVER · LONG-ONLY MOMENTUM · REAL ORDERS DISABLED</p></div>
+  <div id="botStatus" class="pill">WAITING FOR TERMUX BOT</div>
 </header>
 <main>
   <section class="grid metrics">
-    <article><span>Account Mode</span><strong id="mode">MARKET DATA ONLY</strong></article>
+    <article><span>Runtime Mode</span><strong id="mode">MARKET DATA ONLY</strong></article>
     <article><span>Scanned Coins</span><strong id="scanCount">—</strong></article>
     <article><span>BTC Market</span><strong id="btc">—</strong></article>
-    <article><span>Live USD → INR</span><strong id="rate">Loading…</strong></article>
+    <article><span>USDT → INR (P2P)</span><strong id="rate">Loading…</strong></article>
   </section>
   <section class="panel">
-    <h2>Market &amp; INR Conversion</h2>
+    <h2>Market &amp; Binance P2P INR Reference</h2>
     <div class="grid info">
-      <div><label>USD/INR Mid-Market</label><b id="rate2">—</b></div>
-      <div><label>Conversion Source</label><b id="rateSource">—</b></div>
-      <div><label>Rate Updated</label><b id="rateTime">—</b></div>
+      <div><label>USDT P2P Mid Reference</label><b id="rate2">—</b></div>
+      <div><label>Indicative Buy Rate</label><b id="rateBuy">—</b></div>
+      <div><label>Indicative Sell Rate</label><b id="rateSell">—</b></div>
+      <div><label>Rate Source / Quality</label><b id="rateSource">—</b></div>
+      <div><label>Rate Updated (IST)</label><b id="rateTime">—</b></div>
       <div><label>Binance Price Feed</label><b id="priceStatus">Waiting…</b></div>
       <div><label>Last Market Scan</label><b id="lastUpdate">—</b></div>
       <div><label>Execution Status</label><b id="executionStatus">DISABLED — 0 ORDERS</b></div>
-      <div><label>Market Data Errors</label><b id="lastError">None</b></div>
-      <div><label>Data Refresh</label><b>Every 60 seconds</b></div>
+      <div><label>Last Error</label><b id="lastError">None</b></div>
     </div>
-    <p class="notice">Market scanning uses public Binance Spot data. Wallet balance is fetched separately from the signed Binance Spot account endpoint using your GitHub Actions API secrets. The wallet request is read-only; real orders remain disabled.</p>
+    <p class="notice">INR conversion is an indicative Binance P2P ad reference, not a guaranteed Spot conversion or executable price. The mobile launcher keeps real orders disabled.</p>
   </section>
   <section class="panel">
-    <h2>Binance Spot Wallet Balance</h2>
+    <h2>Binance Spot Wallet Balance — Read Only</h2>
     <div class="grid info">
       <div><label>Total Balance</label><b id="walletTotal">Loading…</b></div>
       <div><label>Available Balance</label><b id="walletFree">—</b></div>
       <div><label>Locked Balance</label><b id="walletLocked">—</b></div>
       <div><label>Wallet API Status</label><b id="walletApiStatus">CHECKING…</b></div>
       <div><label>Balance Updated</label><b id="walletUpdated">—</b></div>
-      <div class="wide"><label>Non-zero Spot Assets</label><b id="walletAssets">Waiting for wallet data…</b></div>
+      <div><label>Non-zero Spot Assets</label><b id="walletAssets">Waiting for wallet data…</b></div>
     </div>
     <p class="notice" id="walletNotice">Read-only account balance. No orders will be placed.</p>
   </section>
   <section class="panel">
     <h2>Open Position</h2>
-    <div id="position">Market test only — no positions are opened.</div>
+    <div id="position">Market-data-only mode — no live positions are opened.</div>
   </section>
   <section class="panel">
     <h2>Session &amp; Bot Status</h2>
     <div class="grid info">
-      <div><label>Session Started (UTC)</label><b id="sessionStart">—</b></div>
-      <div><label>Session Ended (UTC)</label><b id="sessionEnd">—</b></div>
+      <div><label>Session Started (IST)</label><b id="sessionStart">—</b></div>
+      <div><label>Session Ended (IST)</label><b id="sessionEnd">—</b></div>
       <div><label>Session Status</label><b id="sessionStatus">WAITING</b></div>
       <div><label>Last Update</label><b id="lastUpdate2">—</b></div>
     </div>
   </section>
   <section class="panel">
-    <h2>Live Watchlist — Buy / Sell Quality</h2>
-    <p class="muted">BUY PASS means every long-entry momentum filter passed. WATCH / NO BUY means at least one condition failed. This is a rule-check status, not a prediction. Market-data test only — no orders are sent.</p>
+    <h2>Momentum Watchlist</h2>
+    <p class="muted">BUY PASS means every long-entry momentum filter passed and BTC protection is not blocking entries. WATCH / NO BUY means one or more conditions failed. This is a rule-check status, not a prediction. Real orders are disabled.</p>
     <div class="table-wrap">
       <table class="watchlist-table"><thead><tr><th>Symbol</th><th>Binance Price (USDT)</th><th>INR Reference</th><th>24h %</th><th>RSI</th><th>EMA 9/21</th><th>MACD</th><th>Volume</th><th>Signal</th></tr></thead><tbody id="watchRows"><tr><td colspan="9">Waiting for live market data…</td></tr></tbody></table>
     </div>
   </section>
   <section class="panel">
     <h2>Recent Trades</h2>
-    <div class="table-wrap"><table><thead><tr><th>Time</th><th>Side</th><th>Symbol</th><th>Quantity</th><th>Price USDT</th><th>INR Reference</th><th>Fees</th><th>P&amp;L</th><th>Reason</th></tr></thead><tbody id="tradeRows"><tr><td colspan="9">No trades — market-only test.</td></tr></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th>Time</th><th>Side</th><th>Symbol</th><th>Quantity</th><th>Price USDT</th><th>INR Reference</th><th>Fees</th><th>P&amp;L</th><th>Reason</th></tr></thead><tbody id="tradeRows"><tr><td colspan="9">No live trades — execution disabled.</td></tr></tbody></table></div>
   </section>
-  <footer>PUBLIC MARKET DATA · WALLET BALANCE READ-ONLY · REAL TRADING DISABLED · ORDERS SUBMITTED: 0</footer>
+  <footer>TERMUX LOCAL SERVER · READ-ONLY WALLET · REAL ORDERS DISABLED · LOCAL STATE ONLY</footer>
 </main>
-<script src="dashboard.js?v=20261220-5"></script>
+<script src="dashboard.js?v=termux-1"></script>
 </body></html>
