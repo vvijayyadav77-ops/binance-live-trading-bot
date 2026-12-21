@@ -1,27 +1,31 @@
-# Trading Constitution — Testnet Build
+# Trading Constitution — Termux Read-Only Runtime
 
-**Execution:** Binance Spot Testnet only. Production trading is not implemented.
-**Direction:** LONG only. **Strategy:** Momentum only.
-**Maximum positions:** 1. **Allocation:** 90% of free USDT balance.
-**Timeframe:** 5-minute closed candles. **Universe:** up to 100 USDT spot pairs with 24h quote volume >= 1,000,000 USDT.
+## Runtime safety boundary
 
-## Entry
-Every condition must pass: EMA9 > EMA21; EMA21 rising; RSI(14) 52–70 inclusive; MACD histogram > 0; latest closed candle volume > average of previous 20 closed candles; BTC protection not bearish; no open position; symbol not in cooldown. Rank qualifying coins by momentum score.
+- This Termux setup runs public market scanning and, when configured, read-only Spot wallet balance retrieval.
+- The launcher forcibly sets `MARKET_DATA_ONLY=true` and `LIVE_TRADING_ENABLED=false`.
+- No live BUY or SELL orders are permitted by this launcher.
+- API credentials, if used, stay on the phone and must never be committed to Git.
+- GitHub stores code only. Runtime state and logs remain local.
 
-BTC is bearish when EMA9 < EMA21, EMA21 is flat/falling, and MACD histogram < 0.
+## Strategy reference
 
-## Position protection
-- -0.50%: sell 50% of then-remaining quantity once.
-- -0.75%: sell 50% of then-remaining quantity once.
-- -1.00%: close all remaining quantity.
-- Trailing activates when price reaches +0.50% from entry, initially 0.50% below the highest observed price; it only moves upward.
-- +3.00%: close all remaining quantity.
-- No partial profit-taking.
-- After a final stop-loss exit (including trailing stop), block the same symbol for 3 hours.
+**Direction:** LONG only. **Strategy:** Momentum only.  
+**Maximum tracked positions:** 1. **Allocation reference:** 90% of free USDT.  
+**Timeframe:** 5-minute closed candles. **Universe:** up to 100 USDT Spot pairs with 24h quote volume >= 1,000,000 USDT.
 
-## Operational safety
-- API base URL is fixed to Binance Spot Testnet.
-- Live trading is not implemented; `LIVE_TRADING_ENABLED=true` causes a hard stop.
-- Use Testnet API credentials only; never store credentials in Git.
-- Session defaults to 5.7 hours and attempts a best-effort square-off.
-- Testnet account balances are crypto assets (e.g. USDT), not INR. ₹1,000 is not converted into a guaranteed order amount.
+Entry filters in the current bot code: EMA9 > EMA21; EMA21 rising; RSI(14) 52–70 inclusive; MACD histogram > 0; latest closed candle volume > average of previous 20 closed candles; BTC protection not bearish; no existing position; symbol not in cooldown.
+
+BTC protection fails closed when BTC indicator data is unavailable.
+
+## Existing exit logic reference
+
+The existing code contains stop, trailing-stop, +3% target, cooldown, and session square-off routines. These routines are not permission to activate real orders. In the Termux launcher, execution remains disabled.
+
+## Operational limitations
+
+- The phone must remain powered, connected, and running Termux for continuous monitoring.
+- Android may suspend or terminate background processes.
+- On unexpected shutdown, crash, network loss, or Binance outage, immediate square-off cannot be guaranteed.
+- On restart, the bot loads the local persisted state; reconcile any real exchange position manually before considering any future live-execution design.
+- Binance HTTP 451 restrictions are respected; no VPN/proxy bypass is used.
